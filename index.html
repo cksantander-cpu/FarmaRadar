@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FarmaRadar v1.0.0 — Inteligencia Farmacéutica</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
+  <style>
+    body { background-color: #0b1120; color: #e2e8f0; font-family: system-ui, -apple-system, sans-serif; }
+    .card { background-color: #131c31; border: 1px solid #1e293b; border-radius: 0.75rem; }
+    .tab-active { background-color: #0284c7; color: #ffffff; }
+    .tab-inactive { background-color: #1e293b; color: #94a3b8; }
+    .tab-inactive:hover { background-color: #334155; color: #f8fafc; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- HEADER -->
+  <header class="bg-slate-900/90 border-b border-slate-800 sticky top-0 z-30 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-sky-600 flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-sky-900/40">
+          <i class="fa-solid fa-radar"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-bold text-white tracking-tight">FarmaRadar</h1>
+            <span id="badge-version" class="text-xs px-2 py-0.5 rounded-full bg-sky-950 text-sky-300 border border-sky-800 font-mono">v1.0.0</span>
+          </div>
+          <p class="text-xs text-slate-400">Inteligencia de Vitrina & Quiebres · Araucanía</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <select id="filtro-comuna" onchange="aplicarFiltros()" class="bg-slate-800 border border-slate-700 text-sm text-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:border-sky-500">
+          <option value="TODAS">Todas las comunas</option>
+        </select>
+        <button onclick="cargarTodo()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm px-3 py-1.5 rounded-lg border border-slate-700 flex items-center gap-1.5">
+          <i class="fa-solid fa-rotate"></i> Actualizar
+        </button>
+        <button onclick="abrirModalConexion()" class="bg-slate-800 hover:bg-slate-700 text-amber-400 text-sm px-3 py-1.5 rounded-lg border border-slate-700" title="Configurar conexión Supabase">
+          <i class="fa-solid fa-key"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
+
+    <!-- TARJETAS KPI -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="card p-4">
+        <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
+          <span>ALERTAS ACTIVAS</span>
+          <i class="fa-solid fa-bell text-rose-400"></i>
+        </div>
+        <div id="kpi-alertas" class="text-2xl font-bold text-white">0</div>
+        <div class="text-xs text-rose-400 mt-1">Oportunidades de venta hoy</div>
+      </div>
+
+      <div class="card p-4">
+        <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
+          <span>CANASTA VIGILADA</span>
+          <i class="fa-solid fa-pills text-sky-400"></i>
+        </div>
+        <div id="kpi-medicamentos" class="text-2xl font-bold text-white">0</div>
+        <div class="text-xs text-slate-400 mt-1">Moléculas crónicas activas</div>
+      </div>
+
+      <div class="card p-4">
+        <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
+          <span>LOCALES CADENA</span>
+          <i class="fa-solid fa-store text-emerald-400"></i>
+        </div>
+        <div id="kpi-locales" class="text-2xl font-bold text-white">0</div>
+        <div class="text-xs text-slate-400 mt-1">Sucursales mapeadas</div>
+      </div>
+
+      <div class="card p-4">
+        <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
+          <span>CAPTURAS VITRINA</span>
+          <i class="fa-solid fa-database text-amber-400"></i>
+        </div>
+        <div id="kpi-monitoreo" class="text-2xl font-bold text-white">0</div>
+        <div class="text-xs text-slate-400 mt-1">Registros en monitoreo</div>
+      </div>
+    </section>
+
+    <!-- NAVEGACIÓN DE PESTAÑAS -->
+    <nav class="flex gap-2 overflow-x-auto pb-1">
+      <button onclick="cambiarTab('alertas')" id="btn-tab-alertas" class="tab-active px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap flex items-center gap-2">
+        <i class="fa-solid fa-triangle-exclamation"></i> Alertas & Oportunidades
+      </button>
+      <button onclick="cambiarTab('monitoreo')" id="btn-tab-monitoreo" class="tab-inactive px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap flex items-center gap-2">
+        <i class="fa-solid fa-magnifying-glass-chart"></i> Vitrina & Precios
+      </button>
+      <button onclick="cambiarTab('canasta')" id="btn-tab-canasta" class="tab-inactive px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap flex items-center gap-2">
+        <i class="fa-solid fa-capsules"></i> Canasta Crónica
+      </button>
+      <button onclick="cambiarTab('locales')" id="btn-tab-locales" class="tab-inactive px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap flex items-center gap-2">
+        <i class="fa-solid fa-map-location-dot"></i> Locales & Clientes
+      </button>
+      <button onclick="cambiarTab('asistente')" id="btn-tab-asistente" class="tab-inactive px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap flex items-center gap-2">
+        <i class="fa-solid fa-robot"></i> Asistente Comercial IA
+      </button>
+    </nav>
+
+    <!-- TAB 1: ALERTAS -->
+    <section id="tab-alertas" class="space-y-4">
+      <div class="card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-semibold text-white">Radar de Oportunidades para Farmacias Independientes</h2>
+            <p class="text-xs text-slate-400">Quiebres de stock y brechas de precio detectadas en sucursales cercanas</p>
+          </div>
+        </div>
+        <div id="lista-alertas" class="space-y-3">
+          <p class="text-sm text-slate-400">Cargando alertas desde PostgreSQL...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MONITOREO Y CAPTURA MANUAL DE PRUEBA -->
+    <section id="tab-monitoreo" class="hidden space-y-4">
+      <div class="card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-semibold text-white">Monitoreo de Vitrina Pública</h2>
+            <p class="text-xs text-slate-400">Historial de precios y estado de inventario por sucursal</p>
+          </div>
+          <button onclick="toggleFormCaptura()" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium px-3 py-2 rounded-lg flex items-center gap-1.5">
+            <i class="fa-solid fa-plus"></i> Registrar Captura Manual (Prueba)
+          </button>
+        </div>
+
+        <!-- Formulario rápido para probar flujo SQL en vivo -->
+        <form id="form-captura" onsubmit="guardarCapturaManual(event)" class="hidden bg-slate-900/80 border border-slate-700 rounded-lg p-4 mb-5 grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Medicamento</label>
+            <select id="cap-medicamento" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Local Competencia</label>
+            <select id="cap-local" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Estado Stock Vitrina</label>
+            <select id="cap-estado" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+              <option value="disponible">Disponible (Stock normal)</option>
+              <option value="stock_critico">Stock Crítico (Últimas cajas)</option>
+              <option value="agotado">Agotado (Quiebre web)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Precio Normal ($ CLP)</label>
+            <input type="number" id="cap-precio-normal" placeholder="Ej: 3290" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Precio Oferta ($ CLP - Opcional)</label>
+            <input type="number" id="cap-precio-oferta" placeholder="Ej: 2490" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Tope Unidades Carro (Opcional)</label>
+            <input type="number" id="cap-tope" placeholder="Ej: 2" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+          </div>
+          <div class="md:col-span-3 flex justify-end gap-2 pt-2">
+            <button type="button" onclick="toggleFormCaptura()" class="px-3 py-1.5 text-xs text-slate-400 hover:text-white">Cancelar</button>
+            <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-4 py-2 rounded-lg">
+              Guardar en PostgreSQL y Evaluar Alerta
+            </button>
+          </div>
+        </form>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-800 text-xs text-slate-400 uppercase">
+                <th class="py-2.5 px-3">Fecha</th>
+                <th class="py-2.5 px-3">Comuna</th>
+                <th class="py-2.5 px-3">Cadena / Local</th>
+                <th class="py-2.5 px-3">Medicamento</th>
+                <th class="py-2.5 px-3">Precio</th>
+                <th class="py-2.5 px-3">Estado</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-monitoreo" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CANASTA CRÓNICA -->
+    <section id="tab-canasta" class="hidden space-y-4">
+      <div class="card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-semibold text-white">Canasta de Medicamentos Crónicos Vigilados</h2>
+            <p class="text-xs text-slate-400">Catálogo maestro leído desde public.fr_medicamentos_canasta</p>
+          </div>
+          <input type="text" id="buscar-med" onkeyup="renderCanasta()" placeholder="Buscar principio activo..." class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-sky-500" />
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-800 text-xs text-slate-400 uppercase">
+                <th class="py-2.5 px-3">Principio Activo</th>
+                <th class="py-2.5 px-3">Formato / Gramaje</th>
+                <th class="py-2.5 px-3">Categoría</th>
+                <th class="py-2.5 px-3">Bioequivalente</th>
+                <th class="py-2.5 px-3">Estado</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-canasta" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: LOCALES COMPETENCIA Y FARMACIAS CLIENTES -->
+    <section id="tab-locales" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="card p-5">
+        <h2 class="text-base font-semibold text-white mb-1">Sucursales de Competencia Mapeadas</h2>
+        <p class="text-xs text-slate-400 mb-4">Locales de cadenas vigilados en la zona</p>
+        <div id="lista-locales" class="space-y-2.5"></div>
+      </div>
+
+      <div class="card p-5">
+        <h2 class="text-base font-semibold text-white mb-1">Farmacias Independientes Clientes</h2>
+        <p class="text-xs text-slate-400 mb-4">Suscriptores y radio de alerta configurado</p>
+        <div id="lista-clientes" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: ASISTENTE COMERCIAL IA (GEMINI) -->
+    <section id="tab-asistente" class="hidden">
+      <div class="card p-5 flex flex-col h-[520px]">
+        <div class="border-b border-slate-800 pb-3 mb-3 flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-semibold text-white">Asistente Comercial FarmaRadar IA</h2>
+            <p class="text-xs text-slate-400">Analiza tus tablas en tiempo real para sugerir precios y reposición</p>
+          </div>
+          <span id="badge-modelo-ia" class="text-xs font-mono bg-slate-800 text-sky-300 px-2.5 py-1 rounded border border-slate-700">Gemini</span>
+        </div>
+
+        <div id="chat-mensajes" class="flex-1 overflow-y-auto space-y-3 pr-2 text-sm">
+          <div class="bg-slate-800/80 border border-slate-700 rounded-lg p-3 text-slate-200">
+            Hola César. Tengo conectados los datos en vivo de <strong>Temuco</strong> y <strong>Padre Las Casas</strong>. Pregúntame qué medicamentos tienen alerta hoy, cómo están los precios de la competencia o qué conviene reponer primero.
+          </div>
+        </div>
+
+        <form onsubmit="enviarConsultaIA(event)" class="mt-3 flex gap-2">
+          <input type="text" id="chat-input" placeholder="Ej: ¿Qué quiebres hay hoy en Padre Las Casas y a cuánto sugieres vender?" required class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+          <button type="submit" id="btn-enviar-ia" class="bg-sky-600 hover:bg-sky-500 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-1.5">
+            <i class="fa-solid fa-paper-plane"></i> Consultar
+          </button>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL CONEXIÓN SUPABASE -->
+  <div id="modal-conexion" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+    <div class="card max-w-md w-full p-6 space-y-4">
+      <h3 class="text-lg font-bold text-white">Conexión a Supabase (PollitoZury)</h3>
+      <p class="text-xs text-slate-400">Pega tu <strong>anon public key</strong> de Supabase. Se guardará localmente en este navegador para leer tus tablas <code>fr_*</code>.</p>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Supabase URL</label>
+        <input type="text" id="input-sb-url" value="https://hvatnhfayqxvscybgbgb.supabase.co" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Supabase Anon Key</label>
+        <input type="password" id="input-sb-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="cerrarModalConexion()" class="px-3 py-1.5 text-xs text-slate-400 hover:text-white">Cerrar</button>
+        <button onclick="guardarConexionSupabase()" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold px-4 py-2 rounded-lg">Conectar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let sbClient = null;
+    let state = {
+      config: {},
+      comunas: [],
+      medicamentos: [],
+      locales: [],
+      clientes: [],
+      monitoreo: [],
+      alertas: []
+    };
+
+    // Inicialización
+    window.addEventListener('DOMContentLoaded', () => {
+      const savedUrl = localStorage.getItem('fr_sb_url') || 'https://hvatnhfayqxvscybgbgb.supabase.co';
+      const savedKey = localStorage.getItem('fr_sb_key') || '';
+      document.getElementById('input-sb-url').value = savedUrl;
+      document.getElementById('input-sb-key').value = savedKey;
+
+      if (!savedKey) {
+        abrirModalConexion();
+      } else {
+        inicializarSupabase(savedUrl, savedKey);
+      }
+    });
+
+    function abrirModalConexion() {
+      document.getElementById('modal-conexion').classList.remove('hidden');
+    }
+
+    function cerrarModalConexion() {
+      document.getElementById('modal-conexion').classList.add('hidden');
+    }
+
+    function guardarConexionSupabase() {
+      const url = document.getElementById('input-sb-url').value.trim();
+      const key = document.getElementById('input-sb-key').value.trim();
+      if (!url || !key) return alert('Completa URL y Anon Key de Supabase.');
+      localStorage.setItem('fr_sb_url', url);
+      localStorage.setItem('fr_sb_key', key);
+      cerrarModalConexion();
+      inicializarSupabase(url, key);
+    }
+
+    function inicializarSupabase(url, key) {
+      sbClient = window.supabase.createClient(url, key);
+      cargarTodo();
+    }
+
+    async function cargarTodo() {
+      if (!sbClient) return;
+      try {
+        const [resCfg, resCom, resMed, resLoc, resCli, resMon, resAle] = await Promise.all([
+          sbClient.from('fr_configuracion').select('*'),
+          sbClient.from('fr_comunas_zona').select('*').eq('activa', true).order('nombre'),
+          sbClient.from('fr_medicamentos_canasta').select('*').order('principio_activo'),
+          sbClient.from('fr_locales_competencia').select('*, fr_comunas_zona(nombre)').order('cadena'),
+          sbClient.from('fr_farmacias_clientes').select('*, fr_comunas_zona(nombre)').order('nombre_fantasia'),
+          sbClient.from('fr_monitoreo_diario').select('*, fr_medicamentos_canasta(principio_activo, formato_gramaje), fr_locales_competencia(cadena, nombre_sucursal, direccion_exacta, id_comuna, fr_comunas_zona(nombre))').order('fecha_captura', { ascending: false }).limit(100),
+          sbClient.from('fr_alertas_oportunidad').select('*, fr_farmacias_clientes(nombre_fantasia, id_comuna), fr_medicamentos_canasta(principio_activo, formato_gramaje), fr_locales_competencia(cadena, nombre_sucursal, direccion_exacta)').order('fecha_generacion', { ascending: false }).limit(50)
+        ]);
+
+        if (resCfg.error) throw resCfg.error;
+
+        state.config = {};
+        (resCfg.data || []).forEach(r => state.config[r.clave] = r.valor);
+        state.comunas = resCom.data || [];
+        state.medicamentos = resMed.data || [];
+        state.locales = resLoc.data || [];
+        state.clientes = resCli.data || [];
+        state.monitoreo = resMon.data || [];
+        state.alertas = resAle.data || [];
+
+        if (state.config.app_version) {
+          document.getElementById('badge-version').textContent = 'v' + state.config.app_version;
+        }
+        if (state.config.gemini_model) {
+          document.getElementById('badge-modelo-ia').textContent = state.config.gemini_model;
+        }
+
+        poblarSelects();
+        aplicarFiltros();
+      } catch (err) {
+        console.error(err);
+        alert('Error conectando a Supabase: ' + (err.message || err));
+      }
+    }
+
+    function poblarSelects() {
+      const selComuna = document.getElementById('filtro-comuna');
+      const actual = selComuna.value;
+      selComuna.innerHTML = '<option value="TODAS">Todas las comunas</option>';
+      state.comunas.forEach(c => {
+        selComuna.innerHTML += `<option value="${c.id_comuna}">${c.nombre}</option>`;
+      });
+      if ([...selComuna.options].some(o => o.value === actual)) selComuna.value = actual;
+
+      const selMed = document.getElementById('cap-medicamento');
+      selMed.innerHTML = '';
+      state.medicamentos.filter(m => m.activo).forEach(m => {
+        selMed.innerHTML += `<option value="${m.id_medicamento}">${m.principio_activo} (${m.formato_gramaje})</option>`;
+      });
+
+      const selLoc = document.getElementById('cap-local');
+      selLoc.innerHTML = '';
+      state.locales.filter(l => l.activo).forEach(l => {
+        selLoc.innerHTML += `<option value="${l.id_local}">${l.cadena} - ${l.nombre_sucursal}</option>`;
+      });
+    }
+
+    function aplicarFiltros() {
+      const comunaId = document.getElementById('filtro-comuna').value;
+
+      const localesFiltrados = comunaId === 'TODAS'
+        ? state.locales
+        : state.locales.filter(l => String(l.id_comuna) === comunaId);
+
+      const monitoreoFiltrado = comunaId === 'TODAS'
+        ? state.monitoreo
+        : state.monitoreo.filter(m => String(m.fr_locales_competencia?.id_comuna) === comunaId);
+
+      const alertasFiltradas = comunaId === 'TODAS'
+        ? state.alertas
+        : state.alertas.filter(a => String(a.fr_farmacias_clientes?.id_comuna) === comunaId);
+
+      // KPIs
+      document.getElementById('kpi-alertas').textContent = alertasFiltradas.length;
+      document.getElementById('kpi-medicamentos').textContent = state.medicamentos.filter(m => m.activo).length;
+      document.getElementById('kpi-locales').textContent = localesFiltrados.length;
+      document.getElementById('kpi-monitoreo').textContent = monitoreoFiltrado.length;
+
+      renderAlertas(alertasFiltradas);
+      renderMonitoreo(monitoreoFiltrado);
+      renderCanasta();
+      renderLocalesYClientes(localesFiltrados);
+    }
+
+    function renderAlertas(lista) {
+      const cont = document.getElementById('lista-alertas');
+      if (!lista.length) {
+        cont.innerHTML = `<div class="p-4 rounded-lg bg-slate-900/60 border border-slate-800 text-slate-400 text-sm">
+          Aún no hay alertas generadas para esta selección. Puedes registrar una captura en <strong>Vitrina & Precios</strong> como <em>Stock Crítico</em> o <em>Agotado</em> para probar el disparador automático.
+        </div>`;
+        return;
+      }
+
+      cont.innerHTML = lista.map(a => {
+        const esQuiebre = a.tipo_alerta === 'quiebre_zonal';
+        const badgeColor = esQuiebre ? 'bg-rose-950 text-rose-300 border-rose-800' : 'bg-amber-950 text-amber-300 border-amber-800';
+        const fecha = new Date(a.fecha_generacion).toLocaleString('es-CL');
+        return `
+          <div class="p-4 rounded-lg bg-slate-900/80 border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs px-2 py-0.5 rounded border font-semibold ${badgeColor}">${a.tipo_alerta.toUpperCase()}</span>
+                <span class="text-sm font-bold text-white">${a.fr_medicamentos_canasta?.principio_activo || ''} (${a.fr_medicamentos_canasta?.formato_gramaje || ''})</span>
+                <span class="text-xs text-slate-500">· ${fecha}</span>
+              </div>
+              <p class="text-sm text-slate-300">${a.mensaje_alerta}</p>
+              <p class="text-xs text-sky-400"><i class="fa-solid fa-shop"></i> Destino: ${a.fr_farmacias_clientes?.nombre_fantasia || 'Cliente'}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderMonitoreo(lista) {
+      const tbody = document.getElementById('tabla-monitoreo');
+      if (!lista.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">Sin capturas registradas todavía. Usa el botón superior para registrar una prueba.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = lista.map(m => {
+        const fecha = new Date(m.fecha_captura).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' });
+        const estadoBadge = m.estado_stock === 'agotado'
+          ? '<span class="px-2 py-0.5 rounded text-xs bg-rose-950 text-rose-300 border border-rose-800">Agotado</span>'
+          : m.estado_stock === 'stock_critico'
+          ? '<span class="px-2 py-0.5 rounded text-xs bg-amber-950 text-amber-300 border border-amber-800">Stock Crítico</span>'
+          : '<span class="px-2 py-0.5 rounded text-xs bg-emerald-950 text-emerald-300 border border-emerald-800">Disponible</span>';
+
+        const precioTexto = m.precio_oferta
+          ? `<span class="text-emerald-400 font-semibold">$${m.precio_oferta.toLocaleString('es-CL')}</span> <span class="text-xs line-through text-slate-500">$${(m.precio_normal || 0).toLocaleString('es-CL')}</span>`
+          : `<span class="text-slate-200">$${(m.precio_normal || 0).toLocaleString('es-CL')}</span>`;
+
+        return `
+          <tr class="hover:bg-slate-800/40">
+            <td class="py-2.5 px-3 text-xs text-slate-400">${fecha}</td>
+            <td class="py-2.5 px-3 text-xs text-slate-300">${m.fr_locales_competencia?.fr_comunas_zona?.nombre || '-'}</td>
+            <td class="py-2.5 px-3">
+              <div class="font-medium text-white text-xs">${m.fr_locales_competencia?.cadena || ''} · ${m.fr_locales_competencia?.nombre_sucursal || ''}</div>
+              <div class="text-xs text-slate-500">${m.fr_locales_competencia?.direccion_exacta || ''}</div>
+            </td>
+            <td class="py-2.5 px-3 text-xs text-slate-200">${m.fr_medicamentos_canasta?.principio_activo || ''} (${m.fr_medicamentos_canasta?.formato_gramaje || ''})</td>
+            <td class="py-2.5 px-3 text-xs">${precioTexto}</td>
+            <td class="py-2.5 px-3">${estadoBadge}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderCanasta() {
+      const q = (document.getElementById('buscar-med').value || '').toLowerCase();
+      const filtrados = state.medicamentos.filter(m =>
+        m.principio_activo.toLowerCase().includes(q) || m.categoria_terapeutica.toLowerCase().includes(q)
+      );
+      document.getElementById('tabla-canasta').innerHTML = filtrados.map(m => `
+        <tr class="hover:bg-slate-800/40">
+          <td class="py-2.5 px-3 font-medium text-white">${m.principio_activo}</td>
+          <td class="py-2.5 px-3 text-slate-300">${m.formato_gramaje}</td>
+          <td class="py-2.5 px-3"><span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-sky-300">${m.categoria_terapeutica}</span></td>
+          <td class="py-2.5 px-3 text-xs">${m.es_bioequivalente ? '<span class="text-emerald-400">Sí (BE)</span>' : 'No'}</td>
+          <td class="py-2.5 px-3 text-xs">${m.activo ? '<span class="text-emerald-400">Activo</span>' : '<span class="text-slate-500">Inactivo</span>'}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderLocalesYClientes(localesFiltrados) {
+      document.getElementById('lista-locales').innerHTML = localesFiltrados.map(l => `
+        <div class="p-3 rounded-lg bg-slate-900/70 border border-slate-800 flex items-center justify-between">
+          <div>
+            <div class="text-sm font-semibold text-white">${l.cadena} — ${l.nombre_sucursal}</div>
+            <div class="text-xs text-slate-400"><i class="fa-solid fa-location-dot text-sky-400"></i> ${l.direccion_exacta} (${l.fr_comunas_zona?.nombre || ''})</div>
+          </div>
+          <span class="text-xs font-mono text-slate-500">${l.codigo_tienda_web || ''}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('lista-clientes').innerHTML = state.clientes.map(c => `
+        <div class="p-3 rounded-lg bg-slate-900/70 border border-slate-800 flex items-center justify-between">
+          <div>
+            <div class="text-sm font-semibold text-white">${c.nombre_fantasia}</div>
+            <div class="text-xs text-slate-400">${c.direccion_exacta} (${c.fr_comunas_zona?.nombre || ''})</div>
+            <div class="text-xs text-emerald-400 mt-1">Radio alerta: ${c.radio_alerta_km} km · Estado: ${c.estado_suscripcion}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function toggleFormCaptura() {
+      document.getElementById('form-captura').classList.toggle('hidden');
+    }
+
+    async function guardarCapturaManual(e) {
+      e.preventDefault();
+      const idMed = parseInt(document.getElementById('cap-medicamento').value);
+      const idLoc = parseInt(document.getElementById('cap-local').value);
+      const estado = document.getElementById('cap-estado').value;
+      const precioNormal = parseInt(document.getElementById('cap-precio-normal').value);
+      const precioOferta = document.getElementById('cap-precio-oferta').value ? parseInt(document.getElementById('cap-precio-oferta').value) : null;
+      const tope = document.getElementById('cap-tope').value ? parseInt(document.getElementById('cap-tope').value) : null;
+
+      const { error } = await sbClient.from('fr_monitoreo_diario').insert([{
+        id_medicamento: idMed,
+        id_local: idLoc,
+        precio_normal: precioNormal,
+        precio_oferta: precioOferta,
+        estado_stock: estado,
+        tope_unidades_web: tope
+      }]);
+
+      if (error) return alert('Error guardando captura: ' + error.message);
+
+      // Disparar alerta automática si es stock_critico o agotado para farmacias de la misma comuna
+      if (estado === 'agotado' || estado === 'stock_critico') {
+        const localObj = state.locales.find(l => l.id_local === idLoc);
+        const medObj = state.medicamentos.find(m => m.id_medicamento === idMed);
+        const clientesZona = state.clientes.filter(c => c.id_comuna === localObj?.id_comuna);
+
+        const tipo = estado === 'agotado' ? 'quiebre_zonal' : 'stock_critico_vecino';
+        const detalle = estado === 'agotado'
+          ? `${localObj.cadena} (${localObj.nombre_sucursal}, ${localObj.direccion_exacta}) agotó stock web. Precio ref: $${(precioOferta || precioNormal).toLocaleString('es-CL')}.`
+          : `${localObj.cadena} (${localObj.nombre_sucursal}) quedó con unidades críticas (máx ${tope || 2} cajas). Oportunidad de captura cercana.`;
+
+        if (clientesZona.length) {
+          const alertasNuevas = clientesZona.map(cli => ({
+            id_farmacia: cli.id_farmacia,
+            id_medicamento: idMed,
+            id_local_origen: idLoc,
+            tipo_alerta: tipo,
+            mensaje_alerta: detalle
+          }));
+          await sbClient.from('fr_alertas_oportunidad').insert(alertasNuevas);
+        }
+      }
+
+      document.getElementById('form-captura').reset();
+      toggleFormCaptura();
+      await cargarTodo();
+      if (estado !== 'disponible') cambiarTab('alertas');
+    }
+
+    function cambiarTab(nombre) {
+      ['alertas', 'monitoreo', 'canasta', 'locales', 'asistente'].forEach(t => {
+        document.getElementById('tab-' + t).classList.add('hidden');
+        document.getElementById('btn-tab-' + t).className = 'tab-inactive px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap flex items-center gap-2';
+      });
+      document.getElementById('tab-' + nombre).classList.remove('hidden');
+      document.getElementById('btn-tab-' + nombre).className = 'tab-active px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap flex items-center gap-2';
+    }
+
+    async function enviarConsultaIA(e) {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      const pregunta = input.value.trim();
+      if (!pregunta) return;
+
+      const apiKey = state.config.gemini_api_key;
+      const modelo = state.config.gemini_model || 'gemini-3.8-flash';
+      if (!apiKey || apiKey === 'PENDIENTE_COPIAR_DE_POLZURY') {
+        return alert('Configura primero gemini_api_key en la tabla fr_configuracion.');
+      }
+
+      const chat = document.getElementById('chat-mensajes');
+      chat.innerHTML += `<div class="bg-sky-900/50 border border-sky-800 rounded-lg p-3 text-white ml-8">${pregunta}</div>`;
+      input.value = '';
+      chat.scrollTop = chat.scrollHeight;
+
+      const btn = document.getElementById('btn-enviar-ia');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Analizando...';
+
+      try {
+        const contextoDatos = {
+          comunas: state.comunas.map(c => c.nombre),
+          alertas_recientes: state.alertas.slice(0, 15).map(a => ({
+            medicamento: a.fr_medicamentos_canasta?.principio_activo,
+            tipo: a.tipo_alerta,
+            mensaje: a.mensaje_alerta
+          })),
+          monitoreo_reciente: state.monitoreo.slice(0, 20).map(m => ({
+            cadena: m.fr_locales_competencia?.cadena,
+            sucursal: m.fr_locales_competencia?.nombre_sucursal,
+            medicamento: m.fr_medicamentos_canasta?.principio_activo,
+            precio: m.precio_oferta || m.precio_normal,
+            estado: m.estado_stock
+          }))
+        };
+
+        const promptSistema = `Eres el Asistente Comercial de FarmaRadar v1.0.0 en Temuco y Padre Las Casas, Chile. Habla directo, práctico y en español chileno neutro profesional. Responde basándote exclusivamente en estos datos reales de PostgreSQL: ${JSON.stringify(contextoDatos)}`;
+
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: promptSistema + '\n\nPregunta del usuario: ' + pregunta }] }]
+          })
+        });
+
+        const data = await resp.json();
+        const textoRespuesta = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'No pude obtener respuesta del modelo en este momento.';
+        chat.innerHTML += `<div class="bg-slate-800/80 border border-slate-700 rounded-lg p-3 text-slate-200 mr-8 whitespace-pre-line">${textoRespuesta}</div>`;
+      } catch (err) {
+        chat.innerHTML += `<div class="bg-rose-950/70 border border-rose-800 rounded-lg p-3 text-rose-200 text-xs">Error consultando Gemini: ${err.message}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Consultar';
+        chat.scrollTop = chat.scrollHeight;
+      }
+    }
+  </script>
+</body>
+</html>
