@@ -2,40 +2,101 @@
 <html lang="es-CL">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FarmaRadar v1.0.1 — Inteligencia Farmacéutica</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FarmaRadar — Inteligencia Farmacéutica</title>
+
+  <!-- Configuración PWA & iOS / Android -->
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="FarmaRadar" />
+  <link id="pwa-manifest" rel="manifest" />
+  <link id="apple-touch-icon" rel="apple-touch-icon" />
+  <link id="favicon-icon" rel="icon" type="image/png" />
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
   <style>
     body { background-color: #0b1120; color: #e2e8f0; font-family: system-ui, -apple-system, sans-serif; }
-    .card { background-color: #131c31; border: 1px solid #1e293b; border-radius: 0.75rem; }
+    .card { background-color: rgba(19, 28, 49, 0.92); border: 1px solid #1e293b; border-radius: 0.75rem; backdrop-filter: blur(4px); }
     .tab-active { background-color: #0284c7; color: #ffffff; }
     .tab-inactive { background-color: #1e293b; color: #94a3b8; }
     .tab-inactive:hover { background-color: #334155; color: #f8fafc; }
+
+    /* Marca de agua sutil en el fondo con el isotipo oficial */
+    #watermark-bg {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    #watermark-bg svg {
+      width: min(72vw, 460px);
+      height: min(72vw, 460px);
+      opacity: 0.045;
+    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col relative">
 
-  <!-- HEADER -->
+  <!-- MARCA DE AGUA DE FONDO (ISOTIPO CRUZ + RADAR) -->
+  <div id="watermark-bg" aria-hidden="true">
+    <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="frGradBg" x1="25" y1="25" x2="175" y2="175" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#10b981" />
+          <stop offset="55%" stop-color="#06b6d4" />
+          <stop offset="100%" stop-color="#0284c7" />
+        </linearGradient>
+      </defs>
+      <path d="M76 24C76 17.3726 81.3726 12 88 12H112C118.627 12 124 17.3726 124 24V64C124 70.6274 129.373 76 136 76H176C182.627 76 188 81.3726 188 88V112C188 118.627 182.627 124 176 124H136C129.373 124 124 129.373 124 136V176C124 182.627 118.627 188 112 188H88C81.3726 188 76 182.627 76 176V136C76 129.373 70.6274 124 64 124H24C17.3726 124 12 118.627 12 112V88C12 81.3726 17.3726 76 24 76H64C70.6274 76 76 70.6274 76 64V24Z" stroke="url(#frGradBg)" stroke-width="14" stroke-linejoin="round" />
+      <circle cx="100" cy="100" r="10" fill="url(#frGradBg)" />
+      <circle cx="100" cy="100" r="22" stroke="url(#frGradBg)" stroke-width="7" />
+      <path d="M68 82C62 93 62 107 68 118M132 82C138 93 138 107 132 118M82 68C93 62 107 62 118 68M82 132C93 138 107 138 118 132" stroke="url(#frGradBg)" stroke-width="7" stroke-linecap="round" />
+    </svg>
+  </div>
+
+  <!-- HEADER (SIN NÚMERO DE VERSIÓN VISIBLE) -->
   <header class="bg-slate-900/90 border-b border-slate-800 sticky top-0 z-30 backdrop-blur">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-sky-600 flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-sky-900/40">
-          <i class="fa-solid fa-radar"></i>
+      <div class="flex items-center gap-3 cursor-pointer" onclick="cambiarTab('alertas')">
+        <div class="w-11 h-11 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center shadow-lg shadow-emerald-950/40 p-1.5">
+          <svg viewBox="0 0 200 200" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="frGradLogo" x1="25" y1="25" x2="175" y2="175" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#10b981" />
+                <stop offset="55%" stop-color="#06b6d4" />
+                <stop offset="100%" stop-color="#0284c7" />
+              </linearGradient>
+            </defs>
+            <path d="M76 24C76 17.3726 81.3726 12 88 12H112C118.627 12 124 17.3726 124 24V64C124 70.6274 129.373 76 136 76H176C182.627 76 188 81.3726 188 88V112C188 118.627 182.627 124 176 124H136C129.373 124 124 129.373 124 136V176C124 182.627 118.627 188 112 188H88C81.3726 188 76 182.627 76 176V136C76 129.373 70.6274 124 64 124H24C17.3726 124 12 118.627 12 112V88C12 81.3726 17.3726 76 24 76H64C70.6274 76 76 70.6274 76 64V24Z" stroke="url(#frGradLogo)" stroke-width="15" stroke-linejoin="round" />
+            <circle cx="100" cy="100" r="10" fill="url(#frGradLogo)" />
+            <circle cx="100" cy="100" r="22" stroke="url(#frGradLogo)" stroke-width="7.5" />
+            <path d="M68 82C62 93 62 107 68 118M132 82C138 93 138 107 132 118M82 68C93 62 107 62 118 68M82 132C93 138 107 138 118 132" stroke="url(#frGradLogo)" stroke-width="7.5" stroke-linecap="round" />
+          </svg>
         </div>
         <div>
-          <div class="flex items-center gap-2">
-            <h1 id="app-titulo" class="text-lg font-bold text-white tracking-tight">FarmaRadar</h1>
-            <span id="badge-version" class="text-xs px-2 py-0.5 rounded-full bg-sky-950 text-sky-300 border border-sky-800 font-mono">v1.0.1</span>
+          <div class="flex items-center">
+            <h1 id="app-titulo" class="text-xl font-extrabold tracking-tight">
+              <span class="text-white">FARMA</span><span class="text-emerald-400">RADAR</span>
+            </h1>
           </div>
-          <p class="text-xs text-slate-400">Inteligencia de Vitrina & Quiebres · Araucanía</p>
+          <p class="text-xs text-slate-400">Inteligencia de Vitrina, Crónicos & Nutrición · Araucanía</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2 flex-wrap">
         <select id="filtro-comuna" onchange="aplicarFiltros()" class="bg-slate-800 border border-slate-700 text-sm text-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:border-sky-500">
           <option value="TODAS">Todas las comunas</option>
+        </select>
+        <select id="filtro-familia-global" onchange="aplicarFiltros()" class="bg-slate-800 border border-slate-700 text-sm text-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:border-emerald-500">
+          <option value="TODAS">Todas las familias</option>
         </select>
         <button onclick="cargarTodo()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm px-3 py-1.5 rounded-lg border border-slate-700 flex items-center gap-1.5">
           <i class="fa-solid fa-rotate"></i> Actualizar
@@ -45,7 +106,7 @@
   </header>
 
   <!-- CONTENIDO PRINCIPAL -->
-  <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
+  <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1 space-y-6 relative z-10">
 
     <!-- TARJETAS KPI -->
     <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -64,7 +125,7 @@
           <i class="fa-solid fa-pills text-sky-400"></i>
         </div>
         <div id="kpi-medicamentos" class="text-2xl font-bold text-white">0</div>
-        <div class="text-xs text-slate-400 mt-1">Moléculas crónicas activas</div>
+        <div id="kpi-medicamentos-sub" class="text-xs text-slate-400 mt-1">Productos y leches activos</div>
       </div>
 
       <div class="card p-4">
@@ -95,13 +156,19 @@
         <i class="fa-solid fa-magnifying-glass-chart"></i> Vitrina & Precios
       </button>
       <button onclick="cambiarTab('canasta')" id="btn-tab-canasta" class="tab-inactive px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap flex items-center gap-2">
-        <i class="fa-solid fa-capsules"></i> Canasta Crónica
+        <i class="fa-solid fa-capsules"></i> Canasta & Leches
       </button>
       <button onclick="cambiarTab('locales')" id="btn-tab-locales" class="tab-inactive px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap flex items-center gap-2">
         <i class="fa-solid fa-map-location-dot"></i> Locales & Clientes
       </button>
       <button onclick="cambiarTab('asistente')" id="btn-tab-asistente" class="tab-inactive px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap flex items-center gap-2">
         <i class="fa-solid fa-robot"></i> Asistente Comercial IA
+      </button>
+      <button onclick="cambiarTab('mantenedores')" id="btn-tab-mantenedores" class="tab-inactive px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap flex items-center gap-2">
+        <i class="fa-solid fa-sliders"></i> Mantenedores
+      </button>
+      <button onclick="cambiarTab('acerca')" id="btn-tab-acerca" class="tab-inactive px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap flex items-center gap-2">
+        <i class="fa-solid fa-circle-info"></i> Acerca de...
       </button>
     </nav>
 
@@ -133,10 +200,9 @@
           </button>
         </div>
 
-        <!-- Formulario rápido para probar flujo SQL en vivo -->
         <form id="form-captura" onsubmit="guardarCapturaManual(event)" class="hidden bg-slate-900/80 border border-slate-700 rounded-lg p-4 mb-5 grid grid-cols-1 md:grid-cols-3 gap-3">
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Medicamento</label>
+            <label class="block text-xs text-slate-400 mb-1">Producto / Medicamento</label>
             <select id="cap-medicamento" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"></select>
           </div>
           <div>
@@ -147,7 +213,7 @@
             <label class="block text-xs text-slate-400 mb-1">Estado Stock Vitrina</label>
             <select id="cap-estado" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
               <option value="disponible">Disponible (Stock normal)</option>
-              <option value="stock_critico">Stock Crítico (Últimas cajas)</option>
+              <option value="stock_critico">Stock Crítico (Últimas unidades)</option>
               <option value="agotado">Agotado (Quiebre web)</option>
             </select>
           </div>
@@ -178,7 +244,7 @@
                 <th class="py-2.5 px-3">Fecha</th>
                 <th class="py-2.5 px-3">Comuna</th>
                 <th class="py-2.5 px-3">Cadena / Local</th>
-                <th class="py-2.5 px-3">Medicamento</th>
+                <th class="py-2.5 px-3">Producto / Molécula</th>
                 <th class="py-2.5 px-3">Precio</th>
                 <th class="py-2.5 px-3">Estado</th>
               </tr>
@@ -189,24 +255,25 @@
       </div>
     </section>
 
-    <!-- TAB 3: CANASTA CRÓNICA -->
+    <!-- TAB 3: CANASTA CRÓNICA Y LECHES -->
     <section id="tab-canasta" class="hidden space-y-4">
       <div class="card p-5">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
-            <h2 class="text-base font-semibold text-white">Canasta de Medicamentos Crónicos Vigilados</h2>
+            <h2 class="text-base font-semibold text-white">Canasta Vigilada (Crónicos, Leches & Suplementos)</h2>
             <p class="text-xs text-slate-400">Catálogo maestro leído desde public.fr_medicamentos_canasta</p>
           </div>
-          <input type="text" id="buscar-med" onkeyup="renderCanasta()" placeholder="Buscar principio activo..." class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-sky-500" />
+          <input type="text" id="buscar-med" onkeyup="renderCanasta()" placeholder="Buscar molécula, marca o leche..." class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-sky-500" />
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-sm">
             <thead>
               <tr class="border-b border-slate-800 text-xs text-slate-400 uppercase">
-                <th class="py-2.5 px-3">Principio Activo</th>
+                <th class="py-2.5 px-3">Familia</th>
+                <th class="py-2.5 px-3">Principio Activo / Producto</th>
                 <th class="py-2.5 px-3">Formato / Gramaje</th>
                 <th class="py-2.5 px-3">Categoría</th>
-                <th class="py-2.5 px-3">Bioequivalente</th>
+                <th class="py-2.5 px-3">Bioequiv.</th>
                 <th class="py-2.5 px-3">Estado</th>
               </tr>
             </thead>
@@ -244,16 +311,221 @@
 
         <div id="chat-mensajes" class="flex-1 overflow-y-auto space-y-3 pr-2 text-sm">
           <div class="bg-slate-800/80 border border-slate-700 rounded-lg p-3 text-slate-200">
-            Hola César. Tengo conectados los datos en vivo de <strong>Temuco</strong> y <strong>Padre Las Casas</strong>. Pregúntame qué medicamentos tienen alerta hoy, cómo están los precios de la competencia o qué conviene reponer primero.
+            Hola César. Tengo conectados los datos en vivo de <strong>Temuco</strong> y <strong>Padre Las Casas</strong> (crónicos y leches). Pregúntame qué productos tienen alerta hoy, cómo están los precios de la competencia o qué conviene reponer primero.
           </div>
         </div>
 
         <form onsubmit="enviarConsultaIA(event)" class="mt-3 flex gap-2">
-          <input type="text" id="chat-input" placeholder="Ej: ¿Qué quiebres hay hoy en Padre Las Casas y a cuánto sugieres vender?" required class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+          <input type="text" id="chat-input" placeholder="Ej: ¿Qué quiebres hay hoy en Padre Las Casas o en leches infantiles?" required class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
           <button type="submit" id="btn-enviar-ia" class="bg-sky-600 hover:bg-sky-500 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-1.5">
             <i class="fa-solid fa-paper-plane"></i> Consultar
           </button>
         </form>
+      </div>
+    </section>
+
+    <!-- TAB 6: MANTENEDORES (FAMILIAS, MEDICAMENTOS Y LECHES) -->
+    <section id="tab-mantenedores" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Mantenedor de Familias -->
+        <div class="card p-5 space-y-4">
+          <div>
+            <h2 class="text-base font-semibold text-white flex items-center gap-2">
+              <i class="fa-solid fa-layer-group text-emerald-400"></i> Mantenedor de Familias
+            </h2>
+            <p class="text-xs text-slate-400">Líneas de negocio (Crónicos, Leches, OTC)</p>
+          </div>
+
+          <form id="form-familia" onsubmit="guardarFamilia(event)" class="space-y-3 bg-slate-900/70 p-3.5 rounded-lg border border-slate-800">
+            <input type="hidden" id="fam-id" />
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Nombre Familia *</label>
+              <input type="text" id="fam-nombre" required placeholder="Ej: Leches Infantiles & Nutrición" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Descripción</label>
+              <input type="text" id="fam-desc" placeholder="Ej: Fórmulas etapa 1-3 y suplementos" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+            </div>
+            <div class="flex justify-end gap-2">
+              <button type="button" onclick="resetFormFamilia()" class="text-xs text-slate-400 hover:text-white px-2 py-1">Limpiar</button>
+              <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3.5 py-2 rounded-lg">
+                Guardar Familia
+              </button>
+            </div>
+          </form>
+
+          <div id="lista-familias-mant" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- Mantenedor de Medicamentos y Leches -->
+        <div class="card p-5 space-y-4 lg:col-span-2">
+          <div>
+            <h2 class="text-base font-semibold text-white flex items-center gap-2">
+              <i class="fa-solid fa-prescription-bottle-medical text-sky-400"></i> Mantenedor de Productos, Medicamentos & Leches
+            </h2>
+            <p class="text-xs text-slate-400">El bot de GitHub Actions lee estos alias automáticamente en cada ronda</p>
+          </div>
+
+          <form id="form-producto" onsubmit="guardarProducto(event)" class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-900/70 p-4 rounded-lg border border-slate-800">
+            <input type="hidden" id="prod-id" />
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Familia *</label>
+              <select id="prod-familia" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Categoría Terapéutica / Línea *</label>
+              <input type="text" id="prod-categoria" required placeholder="Ej: Hipertensión o Leches Etapa 1" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Principio Activo / Producto Base *</label>
+              <input type="text" id="prod-principio" required placeholder="Ej: Losartán Potásico o Fórmula Infantil Etapa 1" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Nombre Comercial Referencia *</label>
+              <input type="text" id="prod-comercial" required placeholder="Ej: Losartán BE o NAN Optipro 1" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Formato / Gramaje *</label>
+              <input type="text" id="prod-formato" required placeholder="Ej: 50 mg x 30 comp o Tarro 800 g" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Alias de Búsqueda Web (separados por | )</label>
+              <input type="text" id="prod-alias" placeholder="Ej: NAN Optipro 1 800 | NAN 1 800 | Similac 1 800" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+            </div>
+            <div class="flex items-center gap-6 pt-1">
+              <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                <input type="checkbox" id="prod-be" class="rounded bg-slate-800 border-slate-600 text-sky-500" />
+                Bioequivalente (BE)
+              </label>
+              <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                <input type="checkbox" id="prod-activo" checked class="rounded bg-slate-800 border-slate-600 text-emerald-500" />
+                Activo en monitoreo
+              </label>
+            </div>
+            <div class="flex justify-end gap-2 pt-1">
+              <button type="button" onclick="resetFormProducto()" class="px-3 py-1.5 text-xs text-slate-400 hover:text-white">Cancelar / Nuevo</button>
+              <button type="submit" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold px-4 py-2 rounded-lg">
+                Guardar en Canasta
+              </button>
+            </div>
+          </form>
+
+          <div class="overflow-x-auto max-h-80 overflow-y-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="sticky top-0 bg-slate-900">
+                <tr class="border-b border-slate-800 text-slate-400 uppercase">
+                  <th class="py-2 px-2">Familia</th>
+                  <th class="py-2 px-2">Producto / Formato</th>
+                  <th class="py-2 px-2">Alias Bot</th>
+                  <th class="py-2 px-2">Estado</th>
+                  <th class="py-2 px-2 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tabla-mantenedor-prod" class="divide-y divide-slate-800/70"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 7: ACERCA DE... (PRESENTACIÓN, INSTALACIÓN MÓVIL Y CHANGELOG) -->
+    <section id="tab-acerca" class="hidden space-y-6">
+      <div class="card p-6">
+        <div class="flex flex-col md:flex-row items-start md:items-center gap-5 border-b border-slate-800 pb-6">
+          <div class="w-20 h-20 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-center p-3 shrink-0 shadow-xl">
+            <svg viewBox="0 0 200 200" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="frGradAbout" x1="25" y1="25" x2="175" y2="175" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#10b981" />
+                  <stop offset="55%" stop-color="#06b6d4" />
+                  <stop offset="100%" stop-color="#0284c7" />
+                </linearGradient>
+              </defs>
+              <path d="M76 24C76 17.3726 81.3726 12 88 12H112C118.627 12 124 17.3726 124 24V64C124 70.6274 129.373 76 136 76H176C182.627 76 188 81.3726 188 88V112C188 118.627 182.627 124 176 124H136C129.373 124 124 129.373 124 136V176C124 182.627 118.627 188 112 188H88C81.3726 188 76 182.627 76 176V136C76 129.373 70.6274 124 64 124H24C17.3726 124 12 118.627 12 112V88C12 81.3726 17.3726 76 24 76H64C70.6274 76 76 70.6274 76 64V24Z" stroke="url(#frGradAbout)" stroke-width="15" stroke-linejoin="round" />
+              <circle cx="100" cy="100" r="10" fill="url(#frGradAbout)" />
+              <circle cx="100" cy="100" r="22" stroke="url(#frGradAbout)" stroke-width="7.5" />
+              <path d="M68 82C62 93 62 107 68 118M132 82C138 93 138 107 132 118M82 68C93 62 107 62 118 68M82 132C93 138 107 138 118 132" stroke="url(#frGradAbout)" stroke-width="7.5" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="space-y-1.5">
+            <div class="flex items-center gap-3 flex-wrap">
+              <h2 class="text-2xl font-extrabold tracking-tight">
+                <span class="text-white">FARMA</span><span class="text-emerald-400">RADAR</span>
+              </h2>
+              <span id="about-version-pill" class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-800 font-mono">Versión 1.1.0</span>
+            </div>
+            <p class="text-sm text-slate-300">
+              Plataforma privada de inteligencia comercial, monitoreo de disponibilidad y análisis competitivo de precios para farmacias independientes en La Araucanía.
+            </p>
+            <p class="text-xs text-slate-400">
+              Desarrollado por César Santander · Arquitectura Cloud SQL + Automatización Nocturna/Diurna + IA Comercial.
+            </p>
+          </div>
+        </div>
+
+        <!-- Guía rápida de instalación en Android e iOS -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 py-5 border-b border-slate-800">
+          <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800 space-y-1.5">
+            <div class="text-sm font-semibold text-emerald-400 flex items-center gap-2">
+              <i class="fa-brands fa-android"></i> Instalar como App en Android
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Abre este enlace en <strong>Google Chrome</strong>, toca el menú de tres puntos (<strong>⋮</strong>) arriba a la derecha y selecciona <strong>"Instalar aplicación"</strong> o <strong>"Agregar a la pantalla principal"</strong>.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800 space-y-1.5">
+            <div class="text-sm font-semibold text-sky-400 flex items-center gap-2">
+              <i class="fa-brands fa-apple"></i> Instalar como App en iPhone / iPad (iOS)
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Abre este enlace en <strong>Safari</strong>, toca el botón <strong>Compartir</strong> (<i class="fa-solid fa-arrow-up-from-bracket"></i>) abajo y selecciona <strong>"Agregar a inicio"</strong> para ejecutarla a pantalla completa.
+            </p>
+          </div>
+        </div>
+
+        <!-- Historial de Actualizaciones y Mejoras -->
+        <div class="pt-5 space-y-4">
+          <h3 class="text-base font-semibold text-white flex items-center gap-2">
+            <i class="fa-solid fa-clock-rotate-left text-sky-400"></i> Historial de Actualizaciones y Mejoras
+          </h3>
+
+          <div class="space-y-3">
+            <div class="p-4 rounded-xl bg-slate-900/80 border border-emerald-900/60">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-sm font-bold text-emerald-400">v1.1.0 — Mantenedores, Línea de Leches & Experiencia App Móvil</span>
+                <span class="text-xs text-slate-500 font-mono">Diciembre 2026</span>
+              </div>
+              <ul class="text-xs text-slate-300 space-y-1 list-disc list-inside">
+                <li><strong>Mantenedores dinámicos:</strong> Alta, edición y activación de Familias, Medicamentos Crónicos y Leches/Suplementos conectados directo a PostgreSQL sin tocar código.</li>
+                <li><strong>Línea Leches Infantiles & Nutrición:</strong> Incorporación de fórmulas etapa 1-3, especiales y suplementos adulto mayor (Ensure / Glucerna) con filtro global por familia.</li>
+                <li><strong>Identidad visual y privacidad:</strong> Nuevo isotipo cruz-radar en encabezado y marca de agua sutil de fondo; retiro de etiquetas de versión en la vista principal.</li>
+                <li><strong>Soporte PWA Android & iOS:</strong> Manifiesto e íconos generados dinámicamente para instalación directa en teléfonos vía enlace privado.</li>
+              </ul>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-sm font-bold text-sky-300">v1.0.1 — Recolección Automatizada en Nube & Alias Inteligentes</span>
+                <span class="text-xs text-slate-500 font-mono">Diciembre 2026</span>
+              </div>
+              <ul class="text-xs text-slate-400 space-y-1 list-disc list-inside">
+                <li>Integración de worker automático en GitHub Actions con rondas programadas (08:30 y 14:30 hora Chile) sobre 20 sucursales de Temuco y Padre Las Casas.</li>
+                <li>Motor de alias múltiples por producto (<code>alias_busqueda</code>), elevando la captura efectiva por ronda a 391 registros.</li>
+              </ul>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-sm font-bold text-slate-300">v1.0.0 — Arquitectura Base & Asistente Comercial IA</span>
+                <span class="text-xs text-slate-500 font-mono">Diciembre 2026</span>
+              </div>
+              <ul class="text-xs text-slate-400 space-y-1 list-disc list-inside">
+                <li>Modelamiento relacional en Supabase PostgreSQL (comunas, canasta, locales, clientes, monitoreo y alertas de oportunidad).</li>
+                <li>Tablero de alertas zonales en vivo y asistente comercial integrado con Gemini.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -267,6 +539,7 @@
     let state = {
       config: {},
       comunas: [],
+      familias: [],
       medicamentos: [],
       locales: [],
       clientes: [],
@@ -274,10 +547,64 @@
       alertas: []
     };
 
-    // Arranque directo leyendo fr_configuracion desde PostgreSQL
     window.addEventListener('DOMContentLoaded', async () => {
+      inicializarPWAIconos();
       await iniciarDesdeSQL();
     });
+
+    // Genera ícono PNG cuadrado desde tu isotipo SVG y arma manifest.json para Android e iOS
+    function inicializarPWAIconos() {
+      try {
+        const svgLogo = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 200 200">
+          <rect width="200" height="200" rx="42" fill="#0b1120"/>
+          <defs>
+            <linearGradient id="g" x1="25" y1="25" x2="175" y2="175" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#10b981"/>
+              <stop offset="55%" stop-color="#06b6d4"/>
+              <stop offset="100%" stop-color="#0284c7"/>
+            </linearGradient>
+          </defs>
+          <path d="M76 28C76 21.3726 81.3726 16 88 16H112C118.627 16 124 21.3726 124 28V64C124 70.6274 129.373 76 136 76H172C178.627 76 184 81.3726 184 88V112C184 118.627 178.627 124 172 124H136C129.373 124 124 129.373 124 136V172C124 178.627 118.627 184 112 184H88C81.3726 184 76 178.627 76 172V136C76 129.373 70.6274 124 64 124H28C21.3726 124 16 118.627 16 112V88C16 81.3726 21.3726 76 28 76H64C70.6274 76 76 70.6274 76 64V28Z" fill="none" stroke="url(#g)" stroke-width="14" stroke-linejoin="round"/>
+          <circle cx="100" cy="100" r="10" fill="url(#g)"/>
+          <circle cx="100" cy="100" r="22" fill="none" stroke="url(#g)" stroke-width="7"/>
+          <path d="M68 82C62 93 62 107 68 118M132 82C138 93 138 107 132 118M82 68C93 62 107 62 118 68M82 132C93 138 107 138 118 132" fill="none" stroke="url(#g)" stroke-width="7" stroke-linecap="round"/>
+        </svg>`;
+
+        const img = new Image();
+        const svgBlob = new Blob([svgLogo], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(svgBlob);
+
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 512;
+          canvas.height = 512;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+          URL.revokeObjectURL(url);
+
+          const pngDataUrl = canvas.toDataURL('image/png');
+          document.getElementById('apple-touch-icon').href = pngDataUrl;
+          document.getElementById('favicon-icon').href = pngDataUrl;
+
+          const manifest = {
+            name: 'FarmaRadar — Inteligencia Farmacéutica',
+            short_name: 'FarmaRadar',
+            start_url: window.location.href,
+            display: 'standalone',
+            background_color: '#0b1120',
+            theme_color: '#0b1120',
+            icons: [
+              { src: pngDataUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+            ]
+          };
+          const manBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+          document.getElementById('pwa-manifest').href = URL.createObjectURL(manBlob);
+        };
+        img.src = url;
+      } catch (e) {
+        console.warn('No se pudo generar ícono PWA dinámico:', e);
+      }
+    }
 
     async function iniciarDesdeSQL() {
       try {
@@ -298,15 +625,12 @@
           ? window.supabase.createClient(urlActiva, keyActiva)
           : clienteInicial;
 
-        if (state.config.app_nombre) {
-          document.getElementById('app-titulo').textContent = state.config.app_nombre;
-        }
         if (state.config.app_version) {
           const ver = state.config.app_version.startsWith('v')
             ? state.config.app_version
             : 'v' + state.config.app_version;
-          document.getElementById('badge-version').textContent = ver;
-          document.title = `${state.config.app_nombre || 'FarmaRadar'} ${ver} — Inteligencia Farmacéutica`;
+          const aboutPill = document.getElementById('about-version-pill');
+          if (aboutPill) aboutPill.textContent = 'Versión ' + ver.replace(/^v/, '');
         }
         if (state.config.gemini_model) {
           document.getElementById('badge-modelo-ia').textContent = state.config.gemini_model;
@@ -328,14 +652,15 @@
         const consultas = [
           configYaCargada ? Promise.resolve({ data: null }) : sbClient.from('fr_configuracion').select('*'),
           sbClient.from('fr_comunas_zona').select('*').eq('activa', true).order('nombre'),
-          sbClient.from('fr_medicamentos_canasta').select('*').order('principio_activo'),
+          sbClient.from('fr_familias').select('*').order('orden'),
+          sbClient.from('fr_medicamentos_canasta').select('*, fr_familias(nombre)').order('principio_activo'),
           sbClient.from('fr_locales_competencia').select('*, fr_comunas_zona(nombre)').order('cadena'),
           sbClient.from('fr_farmacias_clientes').select('*, fr_comunas_zona(nombre)').order('nombre_fantasia'),
-          sbClient.from('fr_monitoreo_diario').select('*, fr_medicamentos_canasta(principio_activo, formato_gramaje), fr_locales_competencia(cadena, nombre_sucursal, direccion_exacta, id_comuna, fr_comunas_zona(nombre))').order('fecha_captura', { ascending: false }).limit(100),
-          sbClient.from('fr_alertas_oportunidad').select('*, fr_farmacias_clientes(nombre_fantasia, id_comuna), fr_medicamentos_canasta(principio_activo, formato_gramaje), fr_locales_competencia(cadena, nombre_sucursal, direccion_exacta)').order('fecha_generacion', { ascending: false }).limit(50)
+          sbClient.from('fr_monitoreo_diario').select('*, fr_medicamentos_canasta(principio_activo, formato_gramaje, id_familia), fr_locales_competencia(cadena, nombre_sucursal, direccion_exacta, id_comuna, fr_comunas_zona(nombre))').order('fecha_captura', { ascending: false }).limit(120),
+          sbClient.from('fr_alertas_oportunidad').select('*, fr_farmacias_clientes(nombre_fantasia, id_comuna), fr_medicamentos_canasta(principio_activo, formato_gramaje, id_familia), fr_locales_competencia(cadena, nombre_sucursal, direccion_exacta)').order('fecha_generacion', { ascending: false }).limit(50)
         ];
 
-        const [resCfg, resCom, resMed, resLoc, resCli, resMon, resAle] = await Promise.all(consultas);
+        const [resCfg, resCom, resFam, resMed, resLoc, resCli, resMon, resAle] = await Promise.all(consultas);
 
         if (resCfg && resCfg.data) {
           state.config = {};
@@ -343,6 +668,7 @@
         }
 
         state.comunas = resCom.data || [];
+        state.familias = resFam.data || [];
         state.medicamentos = resMed.data || [];
         state.locales = resLoc.data || [];
         state.clientes = resCli.data || [];
@@ -351,6 +677,7 @@
 
         poblarSelects();
         aplicarFiltros();
+        renderMantenedores();
       } catch (err) {
         console.error(err);
         alert('Error cargando datos desde Supabase: ' + (err.message || err));
@@ -359,12 +686,26 @@
 
     function poblarSelects() {
       const selComuna = document.getElementById('filtro-comuna');
-      const actual = selComuna.value;
+      const actualCom = selComuna.value;
       selComuna.innerHTML = '<option value="TODAS">Todas las comunas</option>';
       state.comunas.forEach(c => {
         selComuna.innerHTML += `<option value="${c.id_comuna}">${c.nombre}</option>`;
       });
-      if ([...selComuna.options].some(o => o.value === actual)) selComuna.value = actual;
+      if ([...selComuna.options].some(o => o.value === actualCom)) selComuna.value = actualCom;
+
+      const selFamGlobal = document.getElementById('filtro-familia-global');
+      const actualFam = selFamGlobal.value;
+      selFamGlobal.innerHTML = '<option value="TODAS">Todas las familias</option>';
+      state.familias.filter(f => f.activa).forEach(f => {
+        selFamGlobal.innerHTML += `<option value="${f.id_familia}">${f.nombre}</option>`;
+      });
+      if ([...selFamGlobal.options].some(o => o.value === actualFam)) selFamGlobal.value = actualFam;
+
+      const selProdFam = document.getElementById('prod-familia');
+      selProdFam.innerHTML = '';
+      state.familias.filter(f => f.activa).forEach(f => {
+        selProdFam.innerHTML += `<option value="${f.id_familia}">${f.nombre}</option>`;
+      });
 
       const selMed = document.getElementById('cap-medicamento');
       selMed.innerHTML = '';
@@ -381,22 +722,30 @@
 
     function aplicarFiltros() {
       const comunaId = document.getElementById('filtro-comuna').value;
+      const familiaId = document.getElementById('filtro-familia-global').value;
 
       const localesFiltrados = comunaId === 'TODAS'
         ? state.locales
         : state.locales.filter(l => String(l.id_comuna) === comunaId);
 
-      const monitoreoFiltrado = comunaId === 'TODAS'
-        ? state.monitoreo
-        : state.monitoreo.filter(m => String(m.fr_locales_competencia?.id_comuna) === comunaId);
+      const medsFiltrados = familiaId === 'TODAS'
+        ? state.medicamentos
+        : state.medicamentos.filter(m => String(m.id_familia) === familiaId);
 
-      const alertasFiltradas = comunaId === 'TODAS'
-        ? state.alertas
-        : state.alertas.filter(a => String(a.fr_farmacias_clientes?.id_comuna) === comunaId);
+      const monitoreoFiltrado = state.monitoreo.filter(m => {
+        const okCom = comunaId === 'TODAS' || String(m.fr_locales_competencia?.id_comuna) === comunaId;
+        const okFam = familiaId === 'TODAS' || String(m.fr_medicamentos_canasta?.id_familia) === familiaId;
+        return okCom && okFam;
+      });
 
-      // KPIs
+      const alertasFiltradas = state.alertas.filter(a => {
+        const okCom = comunaId === 'TODAS' || String(a.fr_farmacias_clientes?.id_comuna) === comunaId;
+        const okFam = familiaId === 'TODAS' || String(a.fr_medicamentos_canasta?.id_familia) === familiaId;
+        return okCom && okFam;
+      });
+
       document.getElementById('kpi-alertas').textContent = alertasFiltradas.length;
-      document.getElementById('kpi-medicamentos').textContent = state.medicamentos.filter(m => m.activo).length;
+      document.getElementById('kpi-medicamentos').textContent = medsFiltrados.filter(m => m.activo).length;
       document.getElementById('kpi-locales').textContent = localesFiltrados.length;
       document.getElementById('kpi-monitoreo').textContent = monitoreoFiltrado.length;
 
@@ -438,7 +787,7 @@
     function renderMonitoreo(lista) {
       const tbody = document.getElementById('tabla-monitoreo');
       if (!lista.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">Sin capturas registradas todavía. Usa el botón superior para registrar una prueba.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">Sin capturas registradas para este filtro.</td></tr>`;
         return;
       }
 
@@ -472,15 +821,24 @@
 
     function renderCanasta() {
       const q = (document.getElementById('buscar-med').value || '').toLowerCase();
-      const filtrados = state.medicamentos.filter(m =>
-        m.principio_activo.toLowerCase().includes(q) || m.categoria_terapeutica.toLowerCase().includes(q)
-      );
+      const familiaId = document.getElementById('filtro-familia-global').value;
+      const filtrados = state.medicamentos.filter(m => {
+        const okFam = familiaId === 'TODAS' || String(m.id_familia) === familiaId;
+        const okTxt = (m.principio_activo || '').toLowerCase().includes(q)
+          || (m.nombre_comercial || '').toLowerCase().includes(q)
+          || (m.categoria_terapeutica || '').toLowerCase().includes(q);
+        return okFam && okTxt;
+      });
       document.getElementById('tabla-canasta').innerHTML = filtrados.map(m => `
         <tr class="hover:bg-slate-800/40">
-          <td class="py-2.5 px-3 font-medium text-white">${m.principio_activo}</td>
+          <td class="py-2.5 px-3 text-xs text-emerald-300 font-medium">${m.fr_familias?.nombre || 'Crónicos'}</td>
+          <td class="py-2.5 px-3">
+            <div class="font-medium text-white">${m.principio_activo}</div>
+            <div class="text-xs text-slate-400">${m.nombre_comercial || ''}</div>
+          </td>
           <td class="py-2.5 px-3 text-slate-300">${m.formato_gramaje}</td>
           <td class="py-2.5 px-3"><span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-sky-300">${m.categoria_terapeutica}</span></td>
-          <td class="py-2.5 px-3 text-xs">${m.es_bioequivalente ? '<span class="text-emerald-400">Sí (BE)</span>' : 'No'}</td>
+          <td class="py-2.5 px-3 text-xs">${m.es_bioequivalente ? '<span class="text-emerald-400">Sí (BE)</span>' : '<span class="text-slate-400">No aplica</span>'}</td>
           <td class="py-2.5 px-3 text-xs">${m.activo ? '<span class="text-emerald-400">Activo</span>' : '<span class="text-slate-500">Inactivo</span>'}</td>
         </tr>
       `).join('');
@@ -508,6 +866,133 @@
       `).join('');
     }
 
+    // ==========================================
+    // LÓGICA DE MANTENEDORES (FAMILIAS Y CANASTA)
+    // ==========================================
+    function renderMantenedores() {
+      const contFam = document.getElementById('lista-familias-mant');
+      contFam.innerHTML = state.familias.map(f => `
+        <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-semibold text-white">${f.nombre}</div>
+            <div class="text-[11px] text-slate-400">${f.descripcion || ''}</div>
+          </div>
+          <button onclick="editarFamilia(${f.id_familia})" class="text-sky-400 hover:text-sky-300 text-xs px-2 py-1" title="Editar familia">
+            <i class="fa-solid fa-pen"></i>
+          </button>
+        </div>
+      `).join('');
+
+      const tbodyProd = document.getElementById('tabla-mantenedor-prod');
+      tbodyProd.innerHTML = state.medicamentos.map(m => `
+        <tr class="hover:bg-slate-800/40">
+          <td class="py-2 px-2 text-emerald-300 whitespace-nowrap">${m.fr_familias?.nombre || '-'}</td>
+          <td class="py-2 px-2">
+            <div class="font-semibold text-white">${m.principio_activo}</div>
+            <div class="text-slate-400">${m.nombre_comercial || ''} · ${m.formato_gramaje}</div>
+          </td>
+          <td class="py-2 px-2 text-slate-400 max-w-[200px] truncate" title="${m.alias_busqueda || ''}">${m.alias_busqueda || '—'}</td>
+          <td class="py-2 px-2">
+            <button onclick="toggleActivoProducto(${m.id_medicamento}, ${!m.activo})" class="px-2 py-0.5 rounded border ${m.activo ? 'bg-emerald-950 text-emerald-300 border-emerald-800' : 'bg-slate-800 text-slate-400 border-slate-700'}">
+              ${m.activo ? 'Activo' : 'Pausado'}
+            </button>
+          </td>
+          <td class="py-2 px-2 text-right">
+            <button onclick="editarProducto(${m.id_medicamento})" class="text-sky-400 hover:text-sky-300 px-2 py-1" title="Editar producto">
+              <i class="fa-solid fa-pen-to-square"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function editarFamilia(id) {
+      const f = state.familias.find(x => x.id_familia === id);
+      if (!f) return;
+      document.getElementById('fam-id').value = f.id_familia;
+      document.getElementById('fam-nombre').value = f.nombre;
+      document.getElementById('fam-desc').value = f.descripcion || '';
+    }
+
+    function resetFormFamilia() {
+      document.getElementById('form-familia').reset();
+      document.getElementById('fam-id').value = '';
+    }
+
+    async function guardarFamilia(e) {
+      e.preventDefault();
+      const id = document.getElementById('fam-id').value;
+      const payload = {
+        nombre: document.getElementById('fam-nombre').value.trim(),
+        descripcion: document.getElementById('fam-desc').value.trim() || null,
+        activa: true
+      };
+
+      const { error } = id
+        ? await sbClient.from('fr_familias').update(payload).eq('id_familia', parseInt(id))
+        : await sbClient.from('fr_familias').insert([{ ...payload, orden: state.familias.length + 1 }]);
+
+      if (error) return alert('Error guardando familia: ' + error.message);
+      resetFormFamilia();
+      await cargarTodo(true);
+    }
+
+    function editarProducto(id) {
+      const m = state.medicamentos.find(x => x.id_medicamento === id);
+      if (!m) return;
+      document.getElementById('prod-id').value = m.id_medicamento;
+      document.getElementById('prod-familia').value = m.id_familia || 1;
+      document.getElementById('prod-categoria').value = m.categoria_terapeutica || '';
+      document.getElementById('prod-principio').value = m.principio_activo || '';
+      document.getElementById('prod-comercial').value = m.nombre_comercial || '';
+      document.getElementById('prod-formato').value = m.formato_gramaje || '';
+      document.getElementById('prod-alias').value = m.alias_busqueda || '';
+      document.getElementById('prod-be').checked = !!m.es_bioequivalente;
+      document.getElementById('prod-activo').checked = !!m.activo;
+      document.getElementById('form-producto').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function resetFormProducto() {
+      document.getElementById('form-producto').reset();
+      document.getElementById('prod-id').value = '';
+      document.getElementById('prod-activo').checked = true;
+    }
+
+    async function guardarProducto(e) {
+      e.preventDefault();
+      const id = document.getElementById('prod-id').value;
+      const payload = {
+        id_familia: parseInt(document.getElementById('prod-familia').value),
+        categoria_terapeutica: document.getElementById('prod-categoria').value.trim(),
+        principio_activo: document.getElementById('prod-principio').value.trim(),
+        nombre_comercial: document.getElementById('prod-comercial').value.trim(),
+        formato_gramaje: document.getElementById('prod-formato').value.trim(),
+        alias_busqueda: document.getElementById('prod-alias').value.trim() || null,
+        es_bioequivalente: document.getElementById('prod-be').checked,
+        activo: document.getElementById('prod-activo').checked
+      };
+
+      const { error } = id
+        ? await sbClient.from('fr_medicamentos_canasta').update(payload).eq('id_medicamento', parseInt(id))
+        : await sbClient.from('fr_medicamentos_canasta').insert([payload]);
+
+      if (error) return alert('Error guardando en canasta: ' + error.message);
+      resetFormProducto();
+      await cargarTodo(true);
+    }
+
+    async function toggleActivoProducto(id, nuevoEstado) {
+      const { error } = await sbClient
+        .from('fr_medicamentos_canasta')
+        .update({ activo: nuevoEstado })
+        .eq('id_medicamento', id);
+      if (error) return alert('Error actualizando estado: ' + error.message);
+      await cargarTodo(true);
+    }
+
+    // ==========================================
+    // CAPTURA MANUAL Y NAVEGACIÓN
+    // ==========================================
     function toggleFormCaptura() {
       document.getElementById('form-captura').classList.toggle('hidden');
     }
@@ -532,7 +1017,6 @@
 
       if (error) return alert('Error guardando captura: ' + error.message);
 
-      // Disparar alerta automática si es stock_critico o agotado para farmacias de la misma comuna
       if (estado === 'agotado' || estado === 'stock_critico') {
         const localObj = state.locales.find(l => l.id_local === idLoc);
         const clientesZona = state.clientes.filter(c => c.id_comuna === localObj?.id_comuna);
@@ -561,7 +1045,7 @@
     }
 
     function cambiarTab(nombre) {
-      ['alertas', 'monitoreo', 'canasta', 'locales', 'asistente'].forEach(t => {
+      ['alertas', 'monitoreo', 'canasta', 'locales', 'asistente', 'mantenedores', 'acerca'].forEach(t => {
         document.getElementById('tab-' + t).classList.add('hidden');
         document.getElementById('btn-tab-' + t).className = 'tab-inactive px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap flex items-center gap-2';
       });
@@ -593,21 +1077,22 @@
       try {
         const contextoDatos = {
           comunas: state.comunas.map(c => c.nombre),
+          familias: state.familias.map(f => f.nombre),
           alertas_recientes: state.alertas.slice(0, 15).map(a => ({
-            medicamento: a.fr_medicamentos_canasta?.principio_activo,
+            producto: a.fr_medicamentos_canasta?.principio_activo,
             tipo: a.tipo_alerta,
             mensaje: a.mensaje_alerta
           })),
           monitoreo_reciente: state.monitoreo.slice(0, 20).map(m => ({
             cadena: m.fr_locales_competencia?.cadena,
             sucursal: m.fr_locales_competencia?.nombre_sucursal,
-            medicamento: m.fr_medicamentos_canasta?.principio_activo,
+            producto: m.fr_medicamentos_canasta?.principio_activo,
             precio: m.precio_oferta || m.precio_normal,
             estado: m.estado_stock
           }))
         };
 
-        const promptSistema = `Eres el Asistente Comercial de FarmaRadar v1.0.1 en Temuco y Padre Las Casas, Chile. Habla directo, práctico y en español chileno neutro profesional. Responde basándote exclusivamente en estos datos reales de PostgreSQL: ${JSON.stringify(contextoDatos)}`;
+        const promptSistema = `Eres el Asistente Comercial de FarmaRadar en Temuco y Padre Las Casas, Chile. Habla directo, práctico y en español chileno neutro profesional. Responde basándote exclusivamente en estos datos reales de PostgreSQL: ${JSON.stringify(contextoDatos)}`;
 
         const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${apiKey}`, {
           method: 'POST',
