@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FarmaRadar v1.0.0 — Inteligencia Farmacéutica</title>
+  <title>FarmaRadar v1.0.1 — Inteligencia Farmacéutica</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
@@ -26,8 +26,8 @@
         </div>
         <div>
           <div class="flex items-center gap-2">
-            <h1 class="text-lg font-bold text-white tracking-tight">FarmaRadar</h1>
-            <span id="badge-version" class="text-xs px-2 py-0.5 rounded-full bg-sky-950 text-sky-300 border border-sky-800 font-mono">v1.0.0</span>
+            <h1 id="app-titulo" class="text-lg font-bold text-white tracking-tight">FarmaRadar</h1>
+            <span id="badge-version" class="text-xs px-2 py-0.5 rounded-full bg-sky-950 text-sky-300 border border-sky-800 font-mono">v1.0.1</span>
           </div>
           <p class="text-xs text-slate-400">Inteligencia de Vitrina & Quiebres · Araucanía</p>
         </div>
@@ -39,9 +39,6 @@
         </select>
         <button onclick="cargarTodo()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm px-3 py-1.5 rounded-lg border border-slate-700 flex items-center gap-1.5">
           <i class="fa-solid fa-rotate"></i> Actualizar
-        </button>
-        <button onclick="abrirModalConexion()" class="bg-slate-800 hover:bg-slate-700 text-amber-400 text-sm px-3 py-1.5 rounded-lg border border-slate-700" title="Configurar conexión Supabase">
-          <i class="fa-solid fa-key"></i>
         </button>
       </div>
     </div>
@@ -262,27 +259,10 @@
 
   </main>
 
-  <!-- MODAL CONEXIÓN SUPABASE -->
-  <div id="modal-conexion" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
-    <div class="card max-w-md w-full p-6 space-y-4">
-      <h3 class="text-lg font-bold text-white">Conexión a Supabase (PollitoZury)</h3>
-      <p class="text-xs text-slate-400">Pega tu <strong>anon public key</strong> de Supabase. Se guardará localmente en este navegador para leer tus tablas <code>fr_*</code>.</p>
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">Supabase URL</label>
-        <input type="text" id="input-sb-url" value="https://hvatnhfayqxvscybgbgb.supabase.co" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
-      </div>
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">Supabase Anon Key</label>
-        <input type="password" id="input-sb-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button onclick="cerrarModalConexion()" class="px-3 py-1.5 text-xs text-slate-400 hover:text-white">Cerrar</button>
-        <button onclick="guardarConexionSupabase()" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold px-4 py-2 rounded-lg">Conectar</button>
-      </div>
-    </div>
-  </div>
-
   <script>
+    const BOOTSTRAP_SB_URL = 'https://hvatnhfayqxvscybgbgb.supabase.co';
+    const BOOTSTRAP_SB_KEY = 'sb_publishable_gwt43thYLY9oyzQZg8HAIw_88Ux5lc_';
+
     let sbClient = null;
     let state = {
       config: {},
@@ -294,60 +274,74 @@
       alertas: []
     };
 
-    // Inicialización
-    window.addEventListener('DOMContentLoaded', () => {
-      const savedUrl = localStorage.getItem('fr_sb_url') || 'https://hvatnhfayqxvscybgbgb.supabase.co';
-      const savedKey = localStorage.getItem('fr_sb_key') || '';
-      document.getElementById('input-sb-url').value = savedUrl;
-      document.getElementById('input-sb-key').value = savedKey;
-
-      if (!savedKey) {
-        abrirModalConexion();
-      } else {
-        inicializarSupabase(savedUrl, savedKey);
-      }
+    // Arranque directo leyendo fr_configuracion desde PostgreSQL
+    window.addEventListener('DOMContentLoaded', async () => {
+      await iniciarDesdeSQL();
     });
 
-    function abrirModalConexion() {
-      document.getElementById('modal-conexion').classList.remove('hidden');
+    async function iniciarDesdeSQL() {
+      try {
+        let clienteInicial = window.supabase.createClient(BOOTSTRAP_SB_URL, BOOTSTRAP_SB_KEY);
+        const { data: cfgRows, error: cfgError } = await clienteInicial
+          .from('fr_configuracion')
+          .select('*');
+
+        if (cfgError) throw cfgError;
+
+        state.config = {};
+        (cfgRows || []).forEach(r => state.config[r.clave] = r.valor);
+
+        const urlActiva = state.config.supabase_url || BOOTSTRAP_SB_URL;
+        const keyActiva = state.config.supabase_anon_key || BOOTSTRAP_SB_KEY;
+
+        sbClient = (urlActiva !== BOOTSTRAP_SB_URL || keyActiva !== BOOTSTRAP_SB_KEY)
+          ? window.supabase.createClient(urlActiva, keyActiva)
+          : clienteInicial;
+
+        if (state.config.app_nombre) {
+          document.getElementById('app-titulo').textContent = state.config.app_nombre;
+        }
+        if (state.config.app_version) {
+          const ver = state.config.app_version.startsWith('v')
+            ? state.config.app_version
+            : 'v' + state.config.app_version;
+          document.getElementById('badge-version').textContent = ver;
+          document.title = `${state.config.app_nombre || 'FarmaRadar'} ${ver} — Inteligencia Farmacéutica`;
+        }
+        if (state.config.gemini_model) {
+          document.getElementById('badge-modelo-ia').textContent = state.config.gemini_model;
+        }
+
+        await cargarTodo(true);
+      } catch (err) {
+        console.error('Error en arranque SQL:', err);
+        document.getElementById('lista-alertas').innerHTML = `
+          <div class="p-4 rounded-lg bg-rose-950/60 border border-rose-800 text-rose-200 text-sm">
+            No se pudo leer <code>fr_configuracion</code> desde PostgreSQL: ${err.message || err}
+          </div>`;
+      }
     }
 
-    function cerrarModalConexion() {
-      document.getElementById('modal-conexion').classList.add('hidden');
-    }
-
-    function guardarConexionSupabase() {
-      const url = document.getElementById('input-sb-url').value.trim();
-      const key = document.getElementById('input-sb-key').value.trim();
-      if (!url || !key) return alert('Completa URL y Anon Key de Supabase.');
-      localStorage.setItem('fr_sb_url', url);
-      localStorage.setItem('fr_sb_key', key);
-      cerrarModalConexion();
-      inicializarSupabase(url, key);
-    }
-
-    function inicializarSupabase(url, key) {
-      sbClient = window.supabase.createClient(url, key);
-      cargarTodo();
-    }
-
-    async function cargarTodo() {
+    async function cargarTodo(configYaCargada = false) {
       if (!sbClient) return;
       try {
-        const [resCfg, resCom, resMed, resLoc, resCli, resMon, resAle] = await Promise.all([
-          sbClient.from('fr_configuracion').select('*'),
+        const consultas = [
+          configYaCargada ? Promise.resolve({ data: null }) : sbClient.from('fr_configuracion').select('*'),
           sbClient.from('fr_comunas_zona').select('*').eq('activa', true).order('nombre'),
           sbClient.from('fr_medicamentos_canasta').select('*').order('principio_activo'),
           sbClient.from('fr_locales_competencia').select('*, fr_comunas_zona(nombre)').order('cadena'),
           sbClient.from('fr_farmacias_clientes').select('*, fr_comunas_zona(nombre)').order('nombre_fantasia'),
           sbClient.from('fr_monitoreo_diario').select('*, fr_medicamentos_canasta(principio_activo, formato_gramaje), fr_locales_competencia(cadena, nombre_sucursal, direccion_exacta, id_comuna, fr_comunas_zona(nombre))').order('fecha_captura', { ascending: false }).limit(100),
           sbClient.from('fr_alertas_oportunidad').select('*, fr_farmacias_clientes(nombre_fantasia, id_comuna), fr_medicamentos_canasta(principio_activo, formato_gramaje), fr_locales_competencia(cadena, nombre_sucursal, direccion_exacta)').order('fecha_generacion', { ascending: false }).limit(50)
-        ]);
+        ];
 
-        if (resCfg.error) throw resCfg.error;
+        const [resCfg, resCom, resMed, resLoc, resCli, resMon, resAle] = await Promise.all(consultas);
 
-        state.config = {};
-        (resCfg.data || []).forEach(r => state.config[r.clave] = r.valor);
+        if (resCfg && resCfg.data) {
+          state.config = {};
+          resCfg.data.forEach(r => state.config[r.clave] = r.valor);
+        }
+
         state.comunas = resCom.data || [];
         state.medicamentos = resMed.data || [];
         state.locales = resLoc.data || [];
@@ -355,18 +349,11 @@
         state.monitoreo = resMon.data || [];
         state.alertas = resAle.data || [];
 
-        if (state.config.app_version) {
-          document.getElementById('badge-version').textContent = 'v' + state.config.app_version;
-        }
-        if (state.config.gemini_model) {
-          document.getElementById('badge-modelo-ia').textContent = state.config.gemini_model;
-        }
-
         poblarSelects();
         aplicarFiltros();
       } catch (err) {
         console.error(err);
-        alert('Error conectando a Supabase: ' + (err.message || err));
+        alert('Error cargando datos desde Supabase: ' + (err.message || err));
       }
     }
 
@@ -548,7 +535,6 @@
       // Disparar alerta automática si es stock_critico o agotado para farmacias de la misma comuna
       if (estado === 'agotado' || estado === 'stock_critico') {
         const localObj = state.locales.find(l => l.id_local === idLoc);
-        const medObj = state.medicamentos.find(m => m.id_medicamento === idMed);
         const clientesZona = state.clientes.filter(c => c.id_comuna === localObj?.id_comuna);
 
         const tipo = estado === 'agotado' ? 'quiebre_zonal' : 'stock_critico_vecino';
@@ -570,7 +556,7 @@
 
       document.getElementById('form-captura').reset();
       toggleFormCaptura();
-      await cargarTodo();
+      await cargarTodo(true);
       if (estado !== 'disponible') cambiarTab('alertas');
     }
 
@@ -590,7 +576,7 @@
       if (!pregunta) return;
 
       const apiKey = state.config.gemini_api_key;
-      const modelo = state.config.gemini_model || 'gemini-3.8-flash';
+      const modelo = state.config.gemini_model || 'gemini-2.5-flash';
       if (!apiKey || apiKey === 'PENDIENTE_COPIAR_DE_POLZURY') {
         return alert('Configura primero gemini_api_key en la tabla fr_configuracion.');
       }
@@ -621,7 +607,7 @@
           }))
         };
 
-        const promptSistema = `Eres el Asistente Comercial de FarmaRadar v1.0.0 en Temuco y Padre Las Casas, Chile. Habla directo, práctico y en español chileno neutro profesional. Responde basándote exclusivamente en estos datos reales de PostgreSQL: ${JSON.stringify(contextoDatos)}`;
+        const promptSistema = `Eres el Asistente Comercial de FarmaRadar v1.0.1 en Temuco y Padre Las Casas, Chile. Habla directo, práctico y en español chileno neutro profesional. Responde basándote exclusivamente en estos datos reales de PostgreSQL: ${JSON.stringify(contextoDatos)}`;
 
         const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${apiKey}`, {
           method: 'POST',
