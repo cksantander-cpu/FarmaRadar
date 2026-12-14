@@ -22,6 +22,7 @@
     body { background-color: #0b1120; color: #e2e8f0; font-family: system-ui, -apple-system, sans-serif; }
     .card { background-color: rgba(19, 28, 49, 0.92); border: 1px solid #1e293b; border-radius: 0.75rem; backdrop-filter: blur(4px); }
     .tab-active { background-color: #0284c7; color: #ffffff; }
+    .tab-active-emerald { background-color: #059669; color: #ffffff; }
     .tab-inactive { background-color: #1e293b; color: #94a3b8; }
     .tab-inactive:hover { background-color: #334155; color: #f8fafc; }
 
@@ -125,7 +126,7 @@
           <i class="fa-solid fa-pills text-sky-400"></i>
         </div>
         <div id="kpi-medicamentos" class="text-2xl font-bold text-white">0</div>
-        <div id="kpi-medicamentos-sub" class="text-xs text-slate-400 mt-1">Productos y leches activos</div>
+        <div id="kpi-medicamentos-sub" class="text-xs text-slate-400 mt-1">Crónicos y leches activos</div>
       </div>
 
       <div class="card p-4">
@@ -147,7 +148,7 @@
       </div>
     </section>
 
-    <!-- NAVEGACIÓN DE PESTAÑAS -->
+    <!-- NAVEGACIÓN DE PESTAÑAS (CON CANASTA Y LECHES SEPARADAS) -->
     <nav class="flex gap-2 overflow-x-auto pb-1">
       <button onclick="cambiarTab('alertas')" id="btn-tab-alertas" class="tab-active px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap flex items-center gap-2">
         <i class="fa-solid fa-triangle-exclamation"></i> Alertas & Oportunidades
@@ -156,7 +157,10 @@
         <i class="fa-solid fa-magnifying-glass-chart"></i> Vitrina & Precios
       </button>
       <button onclick="cambiarTab('canasta')" id="btn-tab-canasta" class="tab-inactive px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap flex items-center gap-2">
-        <i class="fa-solid fa-capsules"></i> Canasta & Leches
+        <i class="fa-solid fa-capsules"></i> Canasta Crónica
+      </button>
+      <button onclick="cambiarTab('leches')" id="btn-tab-leches" class="tab-inactive px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap flex items-center gap-2">
+        <i class="fa-solid fa-baby-carriage"></i> Leches & Nutrición
       </button>
       <button onclick="cambiarTab('locales')" id="btn-tab-locales" class="tab-inactive px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap flex items-center gap-2">
         <i class="fa-solid fa-map-location-dot"></i> Locales & Clientes
@@ -255,22 +259,22 @@
       </div>
     </section>
 
-    <!-- TAB 3: CANASTA CRÓNICA Y LECHES -->
+    <!-- TAB 3A: CANASTA CRÓNICA (SOLO MEDICAMENTOS, SIN LECHES) -->
     <section id="tab-canasta" class="hidden space-y-4">
       <div class="card p-5">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
-            <h2 class="text-base font-semibold text-white">Canasta Vigilada (Crónicos, Leches & Suplementos)</h2>
-            <p class="text-xs text-slate-400">Catálogo maestro leído desde public.fr_medicamentos_canasta</p>
+            <h2 class="text-base font-semibold text-white">Canasta de Medicamentos Crónicos & OTC</h2>
+            <p class="text-xs text-slate-400">Moléculas farmacéuticas vigiladas en cadenas de La Araucanía</p>
           </div>
-          <input type="text" id="buscar-med" onkeyup="renderCanasta()" placeholder="Buscar molécula, marca o leche..." class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-sky-500" />
+          <input type="text" id="buscar-med" onkeyup="renderCanasta()" placeholder="Buscar principio activo o marca..." class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-sky-500" />
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-sm">
             <thead>
               <tr class="border-b border-slate-800 text-xs text-slate-400 uppercase">
                 <th class="py-2.5 px-3">Familia</th>
-                <th class="py-2.5 px-3">Principio Activo / Producto</th>
+                <th class="py-2.5 px-3">Principio Activo</th>
                 <th class="py-2.5 px-3">Formato / Gramaje</th>
                 <th class="py-2.5 px-3">Categoría</th>
                 <th class="py-2.5 px-3">Bioequiv.</th>
@@ -278,6 +282,41 @@
               </tr>
             </thead>
             <tbody id="tabla-canasta" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3B: LECHES INFANTILES & NUTRICIÓN (SEPARADO) -->
+    <section id="tab-leches" class="hidden space-y-4">
+      <div class="card p-5 border-emerald-900/50">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-semibold text-white">Leches Infantiles & Suplementos Nutricionales</h2>
+              <span id="badge-total-leches" class="text-xs px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-800 font-mono">0</span>
+            </div>
+            <p class="text-xs text-slate-400">Fórmulas lácteas etapas 1–3, especiales y suplementos adulto mayor (ticket alto en mesón)</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <input type="text" id="buscar-leche" onkeyup="renderLeches()" placeholder="Buscar NAN, Similac, Ensure, Glucerna..." class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            <button onclick="verVitrinaLeches()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium px-3 py-2 rounded-lg flex items-center gap-1.5">
+              <i class="fa-solid fa-tag"></i> Ver precios en Vitrina
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-800 text-xs text-slate-400 uppercase">
+                <th class="py-2.5 px-3">Línea / Etapa</th>
+                <th class="py-2.5 px-3">Producto / Marca Referencia</th>
+                <th class="py-2.5 px-3">Formato / Tarro</th>
+                <th class="py-2.5 px-3">Términos de Rastreo Bot</th>
+                <th class="py-2.5 px-3">Estado</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-leches" class="divide-y divide-slate-800/70"></tbody>
           </table>
         </div>
       </div>
@@ -492,12 +531,12 @@
           <div class="space-y-3">
             <div class="p-4 rounded-xl bg-slate-900/80 border border-emerald-900/60">
               <div class="flex items-center justify-between mb-1.5">
-                <span class="text-sm font-bold text-emerald-400">v1.1.0 — Mantenedores, Línea de Leches & Experiencia App Móvil</span>
+                <span class="text-sm font-bold text-emerald-400">v1.1.0 — Mantenedores, Vista Exclusiva de Leches & Experiencia App Móvil</span>
                 <span class="text-xs text-slate-500 font-mono">Diciembre 2026</span>
               </div>
               <ul class="text-xs text-slate-300 space-y-1 list-disc list-inside">
                 <li><strong>Mantenedores dinámicos:</strong> Alta, edición y activación de Familias, Medicamentos Crónicos y Leches/Suplementos conectados directo a PostgreSQL sin tocar código.</li>
-                <li><strong>Línea Leches Infantiles & Nutrición:</strong> Incorporación de fórmulas etapa 1-3, especiales y suplementos adulto mayor (Ensure / Glucerna) con filtro global por familia.</li>
+                <li><strong>Pestañas separadas (Canasta Crónica vs. Leches & Nutrición):</strong> Separación limpia entre fármacos crónicos y fórmulas infantiles / suplementos adulto mayor (Ensure / Glucerna), con filtro directo a vitrina.</li>
                 <li><strong>Identidad visual y privacidad:</strong> Nuevo isotipo cruz-radar en encabezado y marca de agua sutil de fondo; retiro de etiquetas de versión en la vista principal.</li>
                 <li><strong>Soporte PWA Android & iOS:</strong> Manifiesto e íconos generados dinámicamente para instalación directa en teléfonos vía enlace privado.</li>
               </ul>
@@ -547,12 +586,16 @@
       alertas: []
     };
 
+    function esProductoLeche(m) {
+      const famNombre = (m.fr_familias?.nombre || '').toLowerCase();
+      return Number(m.id_familia) === 2 || famNombre.includes('leche') || famNombre.includes('nutri');
+    }
+
     window.addEventListener('DOMContentLoaded', async () => {
       inicializarPWAIconos();
       await iniciarDesdeSQL();
     });
 
-    // Genera ícono PNG cuadrado desde tu isotipo SVG y arma manifest.json para Android e iOS
     function inicializarPWAIconos() {
       try {
         const svgLogo = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 200 200">
@@ -752,6 +795,7 @@
       renderAlertas(alertasFiltradas);
       renderMonitoreo(monitoreoFiltrado);
       renderCanasta();
+      renderLeches();
       renderLocalesYClientes(localesFiltrados);
     }
 
@@ -787,7 +831,7 @@
     function renderMonitoreo(lista) {
       const tbody = document.getElementById('tabla-monitoreo');
       if (!lista.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">Sin capturas registradas para este filtro.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">Sin capturas registradas para este filtro todavía.</td></tr>`;
         return;
       }
 
@@ -819,29 +863,74 @@
       }).join('');
     }
 
+    // Solo medicamentos (excluye Leches & Nutrición)
     function renderCanasta() {
       const q = (document.getElementById('buscar-med').value || '').toLowerCase();
-      const familiaId = document.getElementById('filtro-familia-global').value;
-      const filtrados = state.medicamentos.filter(m => {
-        const okFam = familiaId === 'TODAS' || String(m.id_familia) === familiaId;
-        const okTxt = (m.principio_activo || '').toLowerCase().includes(q)
-          || (m.nombre_comercial || '').toLowerCase().includes(q)
-          || (m.categoria_terapeutica || '').toLowerCase().includes(q);
-        return okFam && okTxt;
-      });
+      const soloMeds = state.medicamentos.filter(m => !esProductoLeche(m));
+      const filtrados = soloMeds.filter(m =>
+        (m.principio_activo || '').toLowerCase().includes(q)
+        || (m.nombre_comercial || '').toLowerCase().includes(q)
+        || (m.categoria_terapeutica || '').toLowerCase().includes(q)
+      );
+
+      if (!filtrados.length) {
+        document.getElementById('tabla-canasta').innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">No se encontraron medicamentos con ese filtro.</td></tr>`;
+        return;
+      }
+
       document.getElementById('tabla-canasta').innerHTML = filtrados.map(m => `
         <tr class="hover:bg-slate-800/40">
-          <td class="py-2.5 px-3 text-xs text-emerald-300 font-medium">${m.fr_familias?.nombre || 'Crónicos'}</td>
+          <td class="py-2.5 px-3 text-xs text-sky-300 font-medium">${m.fr_familias?.nombre || 'Crónicos / Éticos'}</td>
           <td class="py-2.5 px-3">
             <div class="font-medium text-white">${m.principio_activo}</div>
             <div class="text-xs text-slate-400">${m.nombre_comercial || ''}</div>
           </td>
           <td class="py-2.5 px-3 text-slate-300">${m.formato_gramaje}</td>
           <td class="py-2.5 px-3"><span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-sky-300">${m.categoria_terapeutica}</span></td>
-          <td class="py-2.5 px-3 text-xs">${m.es_bioequivalente ? '<span class="text-emerald-400">Sí (BE)</span>' : '<span class="text-slate-400">No aplica</span>'}</td>
+          <td class="py-2.5 px-3 text-xs">${m.es_bioequivalente ? '<span class="text-emerald-400">Sí (BE)</span>' : '<span class="text-slate-400">No</span>'}</td>
           <td class="py-2.5 px-3 text-xs">${m.activo ? '<span class="text-emerald-400">Activo</span>' : '<span class="text-slate-500">Inactivo</span>'}</td>
         </tr>
       `).join('');
+    }
+
+    // Solo Leches Infantiles & Suplementos Nutricionales
+    function renderLeches() {
+      const q = (document.getElementById('buscar-leche').value || '').toLowerCase();
+      const soloLeches = state.medicamentos.filter(m => esProductoLeche(m));
+      document.getElementById('badge-total-leches').textContent = `${soloLeches.length} productos`;
+
+      const filtrados = soloLeches.filter(m =>
+        (m.principio_activo || '').toLowerCase().includes(q)
+        || (m.nombre_comercial || '').toLowerCase().includes(q)
+        || (m.categoria_terapeutica || '').toLowerCase().includes(q)
+      );
+
+      if (!filtrados.length) {
+        document.getElementById('tabla-leches').innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">No hay leches o suplementos que coincidan con la búsqueda.</td></tr>`;
+        return;
+      }
+
+      document.getElementById('tabla-leches').innerHTML = filtrados.map(m => `
+        <tr class="hover:bg-slate-800/40">
+          <td class="py-2.5 px-3"><span class="text-xs px-2 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-800/60">${m.categoria_terapeutica}</span></td>
+          <td class="py-2.5 px-3">
+            <div class="font-semibold text-white">${m.nombre_comercial || m.principio_activo}</div>
+            <div class="text-xs text-slate-400">${m.principio_activo}</div>
+          </td>
+          <td class="py-2.5 px-3 text-slate-200 font-medium">${m.formato_gramaje}</td>
+          <td class="py-2.5 px-3 text-xs text-slate-400 font-mono">${m.alias_busqueda || '—'}</td>
+          <td class="py-2.5 px-3 text-xs">${m.activo ? '<span class="text-emerald-400">Activo</span>' : '<span class="text-slate-500">Pausado</span>'}</td>
+        </tr>
+      `).join('');
+    }
+
+    function verVitrinaLeches() {
+      const famLeche = state.familias.find(f => Number(f.id_familia) === 2 || (f.nombre || '').toLowerCase().includes('leche'));
+      if (famLeche) {
+        document.getElementById('filtro-familia-global').value = String(famLeche.id_familia);
+        aplicarFiltros();
+      }
+      cambiarTab('monitoreo');
     }
 
     function renderLocalesYClientes(localesFiltrados) {
@@ -1045,12 +1134,12 @@
     }
 
     function cambiarTab(nombre) {
-      ['alertas', 'monitoreo', 'canasta', 'locales', 'asistente', 'mantenedores', 'acerca'].forEach(t => {
+      ['alertas', 'monitoreo', 'canasta', 'leches', 'locales', 'asistente', 'mantenedores', 'acerca'].forEach(t => {
         document.getElementById('tab-' + t).classList.add('hidden');
         document.getElementById('btn-tab-' + t).className = 'tab-inactive px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap flex items-center gap-2';
       });
       document.getElementById('tab-' + nombre).classList.remove('hidden');
-      document.getElementById('btn-tab-' + nombre).className = 'tab-active px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap flex items-center gap-2';
+      document.getElementById('btn-tab-' + nombre).className = (nombre === 'leches' ? 'tab-active-emerald' : 'tab-active') + ' px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap flex items-center gap-2';
     }
 
     async function enviarConsultaIA(e) {
