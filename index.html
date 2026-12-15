@@ -169,7 +169,7 @@
         <i class="fa-solid fa-robot"></i> Asistente Comercial IA
       </button>
       <button onclick="cambiarTab('mantenedores')" id="btn-tab-mantenedores" class="tab-inactive px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap flex items-center gap-2">
-        <i class="fa-solid fa-sliders"></i> Mantenedores
+        <i id="icon-lock-mant" class="fa-solid fa-lock text-amber-400"></i> Mantenedores
       </button>
       <button onclick="cambiarTab('acerca')" id="btn-tab-acerca" class="tab-inactive px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap flex items-center gap-2">
         <i class="fa-solid fa-circle-info"></i> Acerca de...
@@ -199,7 +199,7 @@
             <h2 class="text-base font-semibold text-white">Monitoreo de Vitrina Pública</h2>
             <p class="text-xs text-slate-400">Historial de precios y estado de inventario por sucursal</p>
           </div>
-          <button onclick="toggleFormCaptura()" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium px-3 py-2 rounded-lg flex items-center gap-1.5">
+          <button id="btn-captura-manual" onclick="toggleFormCaptura()" class="hidden bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium px-3 py-2 rounded-lg flex items-center gap-1.5">
             <i class="fa-solid fa-plus"></i> Registrar Captura Manual (Prueba)
           </button>
         </div>
@@ -363,7 +363,7 @@
       </div>
     </section>
 
-    <!-- TAB 6: MANTENEDORES (FAMILIAS, MEDICAMENTOS Y LECHES) -->
+    <!-- TAB 6: MANTENEDORES (PROTEGIDO CON PIN ADMINISTRADOR) -->
     <section id="tab-mantenedores" class="hidden space-y-6">
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Mantenedor de Familias -->
@@ -491,7 +491,7 @@
               <h2 class="text-2xl font-extrabold tracking-tight">
                 <span class="text-white">FARMA</span><span class="text-emerald-400">RADAR</span>
               </h2>
-              <span id="about-version-pill" class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-800 font-mono">Versión 1.1.0</span>
+              <span id="about-version-pill" class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-800 font-mono">Versión 1.2.0</span>
             </div>
             <p class="text-sm text-slate-300">
               Plataforma privada de inteligencia comercial, monitoreo de disponibilidad y análisis competitivo de precios para farmacias independientes en La Araucanía.
@@ -529,6 +529,17 @@
           </h3>
 
           <div class="space-y-3">
+            <div class="p-4 rounded-xl bg-slate-900/80 border border-sky-900/60">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-sm font-bold text-sky-400">v1.2.0 — Seguridad Administrador & Parrilla Completa de 40 Productos</span>
+                <span class="text-xs text-slate-500 font-mono">Diciembre 2026</span>
+              </div>
+              <ul class="text-xs text-slate-300 space-y-1 list-disc list-inside">
+                <li><strong>Control de acceso administrador:</strong> Protección con PIN maestro desde PostgreSQL para Mantenedores y herramientas internas de prueba en modo cliente.</li>
+                <li><strong>Canasta ampliada a 40 productos activos:</strong> 20 medicamentos crónicos/éticos + 20 leches infantiles, fórmulas hipoalergénicas y suplementos nutricionales con validación estricta de gramaje.</li>
+              </ul>
+            </div>
+
             <div class="p-4 rounded-xl bg-slate-900/80 border border-emerald-900/60">
               <div class="flex items-center justify-between mb-1.5">
                 <span class="text-sm font-bold text-emerald-400">v1.1.0 — Mantenedores, Vista Exclusiva de Leches & Experiencia App Móvil</span>
@@ -570,11 +581,47 @@
 
   </main>
 
+  <!-- MODAL DE ACCESO ADMINISTRADOR (PIN DESDE POSTGRESQL) -->
+  <div id="fr-pin-overlay" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm hidden items-center justify-center z-50 p-4" role="dialog" aria-modal="true">
+    <div class="bg-slate-900 border border-emerald-500/40 rounded-2xl p-6 w-full max-w-sm shadow-2xl space-y-4">
+      <div>
+        <h3 class="text-base font-bold text-emerald-400 flex items-center gap-2">
+          <i class="fa-solid fa-shield-halved"></i> Acceso Administrador
+        </h3>
+        <p class="text-xs text-slate-400 mt-1">
+          Ingresa el PIN maestro de FarmaRadar para desbloquear <strong>Mantenedores</strong> y herramientas de prueba.
+        </p>
+      </div>
+      <div>
+        <input type="password" id="fr-pin-input" inputmode="numeric" maxlength="12" placeholder="••••••" autocomplete="off"
+          onkeydown="if(event.key==='Enter') validarPinAdmin(); if(event.key==='Escape') cerrarModalPin();"
+          class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-4 py-3 text-center text-white text-lg tracking-[0.3em] outline-none" />
+        <p id="fr-pin-error" class="text-xs text-rose-400 text-center min-h-[18px] mt-2"></p>
+      </div>
+      <div class="flex gap-2.5">
+        <button type="button" onclick="cerrarModalPin()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold py-2.5 rounded-xl">
+          Cancelar
+        </button>
+        <button type="button" id="fr-pin-submit" onclick="validarPinAdmin()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold py-2.5 rounded-xl">
+          Desbloquear
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BADGE FLOTANTE MODO ADMIN ACTIVO -->
+  <button type="button" id="fr-admin-badge" onclick="bloquearModoAdmin()" title="Clic para volver a bloquear modo cliente"
+    class="hidden fixed bottom-4 right-4 z-40 bg-slate-900/95 border border-emerald-500/50 text-emerald-300 text-xs font-semibold px-3.5 py-2 rounded-full shadow-lg flex items-center gap-1.5 hover:bg-slate-800">
+    <i class="fa-solid fa-lock-open"></i> Modo Admin (Bloquear)
+  </button>
+
   <script>
     const BOOTSTRAP_SB_URL = 'https://hvatnhfayqxvscybgbgb.supabase.co';
     const BOOTSTRAP_SB_KEY = 'sb_publishable_gwt43thYLY9oyzQZg8HAlw_88Ux5Ic_';
+    const ADMIN_SESSION_KEY = 'fr_admin_unlocked';
 
     let sbClient = null;
+    let tabPendienteAuth = null;
     let state = {
       config: {},
       comunas: [],
@@ -586,6 +633,103 @@
       alertas: []
     };
 
+    function esAdminActivo() {
+      return sessionStorage.getItem(ADMIN_SESSION_KEY) === '1';
+    }
+
+    function actualizarEstadoUIAdmin() {
+      const admin = esAdminActivo();
+      const badge = document.getElementById('fr-admin-badge');
+      const btnCaptura = document.getElementById('btn-captura-manual');
+      const iconLock = document.getElementById('icon-lock-mant');
+
+      if (badge) badge.classList.toggle('hidden', !admin);
+      if (btnCaptura) btnCaptura.classList.toggle('hidden', !admin);
+      if (!admin) {
+        document.getElementById('form-captura')?.classList.add('hidden');
+      }
+      if (iconLock) {
+        iconLock.className = admin
+          ? 'fa-solid fa-sliders text-emerald-400'
+          : 'fa-solid fa-lock text-amber-400';
+      }
+    }
+
+    function abrirModalPin(tabDestino) {
+      tabPendienteAuth = tabDestino || null;
+      const overlay = document.getElementById('fr-pin-overlay');
+      const input = document.getElementById('fr-pin-input');
+      const err = document.getElementById('fr-pin-error');
+      err.textContent = '';
+      input.value = '';
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      setTimeout(() => input.focus(), 60);
+    }
+
+    function cerrarModalPin() {
+      const overlay = document.getElementById('fr-pin-overlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+      tabPendienteAuth = null;
+    }
+
+    async function validarPinAdmin() {
+      const input = document.getElementById('fr-pin-input');
+      const err = document.getElementById('fr-pin-error');
+      const btn = document.getElementById('fr-pin-submit');
+      const pinIngresado = (input.value || '').trim();
+
+      if (!pinIngresado) {
+        err.textContent = 'Ingresa tu PIN maestro.';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Verificando...';
+      err.textContent = '';
+
+      try {
+        let pinReal = state.config?.admin_pin;
+        if (!pinReal && sbClient) {
+          const { data, error } = await sbClient
+            .from('fr_configuracion')
+            .select('valor')
+            .eq('clave', 'admin_pin')
+            .single();
+          if (!error && data) {
+            pinReal = data.valor;
+            state.config.admin_pin = pinReal;
+          }
+        }
+
+        if (!pinReal) {
+          err.textContent = 'No se encontró admin_pin en fr_configuracion.';
+        } else if (String(pinReal).trim() === pinIngresado) {
+          sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
+          const destino = tabPendienteAuth;
+          cerrarModalPin();
+          actualizarEstadoUIAdmin();
+          if (destino) cambiarTab(destino);
+        } else {
+          err.textContent = 'PIN incorrecto.';
+          input.value = '';
+          input.focus();
+        }
+      } catch (e) {
+        err.textContent = 'Error validando PIN en Supabase.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Desbloquear';
+      }
+    }
+
+    function bloquearModoAdmin() {
+      sessionStorage.removeItem(ADMIN_SESSION_KEY);
+      actualizarEstadoUIAdmin();
+      cambiarTab('alertas');
+    }
+
     function esProductoLeche(m) {
       const famNombre = (m.fr_familias?.nombre || '').toLowerCase();
       return Number(m.id_familia) === 2 || famNombre.includes('leche') || famNombre.includes('nutri');
@@ -593,6 +737,7 @@
 
     window.addEventListener('DOMContentLoaded', async () => {
       inicializarPWAIconos();
+      actualizarEstadoUIAdmin();
       await iniciarDesdeSQL();
     });
 
@@ -803,7 +948,7 @@
       const cont = document.getElementById('lista-alertas');
       if (!lista.length) {
         cont.innerHTML = `<div class="p-4 rounded-lg bg-slate-900/60 border border-slate-800 text-slate-400 text-sm">
-          Aún no hay alertas generadas para esta selección. Puedes registrar una captura en <strong>Vitrina & Precios</strong> como <em>Stock Crítico</em> o <em>Agotado</em> para probar el disparador automático.
+          Aún no hay alertas generadas para esta selección.
         </div>`;
         return;
       }
@@ -863,7 +1008,6 @@
       }).join('');
     }
 
-    // Solo medicamentos (excluye Leches & Nutrición)
     function renderCanasta() {
       const q = (document.getElementById('buscar-med').value || '').toLowerCase();
       const soloMeds = state.medicamentos.filter(m => !esProductoLeche(m));
@@ -893,7 +1037,6 @@
       `).join('');
     }
 
-    // Solo Leches Infantiles & Suplementos Nutricionales
     function renderLeches() {
       const q = (document.getElementById('buscar-leche').value || '').toLowerCase();
       const soloLeches = state.medicamentos.filter(m => esProductoLeche(m));
@@ -996,6 +1139,7 @@
     }
 
     function editarFamilia(id) {
+      if (!esAdminActivo()) return abrirModalPin('mantenedores');
       const f = state.familias.find(x => x.id_familia === id);
       if (!f) return;
       document.getElementById('fam-id').value = f.id_familia;
@@ -1010,6 +1154,7 @@
 
     async function guardarFamilia(e) {
       e.preventDefault();
+      if (!esAdminActivo()) return abrirModalPin('mantenedores');
       const id = document.getElementById('fam-id').value;
       const payload = {
         nombre: document.getElementById('fam-nombre').value.trim(),
@@ -1027,6 +1172,7 @@
     }
 
     function editarProducto(id) {
+      if (!esAdminActivo()) return abrirModalPin('mantenedores');
       const m = state.medicamentos.find(x => x.id_medicamento === id);
       if (!m) return;
       document.getElementById('prod-id').value = m.id_medicamento;
@@ -1049,6 +1195,7 @@
 
     async function guardarProducto(e) {
       e.preventDefault();
+      if (!esAdminActivo()) return abrirModalPin('mantenedores');
       const id = document.getElementById('prod-id').value;
       const payload = {
         id_familia: parseInt(document.getElementById('prod-familia').value),
@@ -1071,6 +1218,7 @@
     }
 
     async function toggleActivoProducto(id, nuevoEstado) {
+      if (!esAdminActivo()) return abrirModalPin('mantenedores');
       const { error } = await sbClient
         .from('fr_medicamentos_canasta')
         .update({ activo: nuevoEstado })
@@ -1083,11 +1231,13 @@
     // CAPTURA MANUAL Y NAVEGACIÓN
     // ==========================================
     function toggleFormCaptura() {
+      if (!esAdminActivo()) return abrirModalPin();
       document.getElementById('form-captura').classList.toggle('hidden');
     }
 
     async function guardarCapturaManual(e) {
       e.preventDefault();
+      if (!esAdminActivo()) return abrirModalPin();
       const idMed = parseInt(document.getElementById('cap-medicamento').value);
       const idLoc = parseInt(document.getElementById('cap-local').value);
       const estado = document.getElementById('cap-estado').value;
@@ -1134,6 +1284,11 @@
     }
 
     function cambiarTab(nombre) {
+      if (nombre === 'mantenedores' && !esAdminActivo()) {
+        abrirModalPin('mantenedores');
+        return;
+      }
+
       ['alertas', 'monitoreo', 'canasta', 'leches', 'locales', 'asistente', 'mantenedores', 'acerca'].forEach(t => {
         document.getElementById('tab-' + t).classList.add('hidden');
         document.getElementById('btn-tab-' + t).className = 'tab-inactive px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap flex items-center gap-2';
